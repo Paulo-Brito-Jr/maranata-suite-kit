@@ -205,3 +205,62 @@ test("navigator e screen presentes: idioma e tela lidos, fuso é texto", async (
     for (const r of restaurar.reverse()) r();
   }
 });
+
+test("pagehide com páginas pendentes envia já, dentro do intervalo", async () => {
+  const p = pagina();
+  await setImmediate();
+  p.avancar(60_000);
+  p.registro.navegar("/a");
+  p.registro.navegar("/b");
+  await setImmediate();
+  assert.equal(p.corpos.length, 1, "dentro do intervalo não envia");
+  p.janela.dispatchEvent(new Event("pagehide"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 2);
+  assert.deepEqual(p.corpos[1].paginas.map((x) => x.caminho), ["/a", "/b"]);
+  // contabilizado como enviado: nada pendente, segundo pagehide não repete
+  p.janela.dispatchEvent(new Event("pagehide"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 2);
+  p.registro.parar();
+});
+
+test("visibilitychange para hidden com página pendente envia; sem pendente não envia", async () => {
+  const p = pagina();
+  await setImmediate();
+  p.documento.visibilityState = "hidden";
+  p.documento.dispatchEvent(new Event("visibilitychange"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 1, "sem página pendente: nenhum envio extra");
+  p.documento.visibilityState = "visible";
+  p.avancar(60_000);
+  p.registro.navegar("/a");
+  p.documento.visibilityState = "hidden";
+  p.documento.dispatchEvent(new Event("visibilitychange"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 2);
+  assert.deepEqual(p.corpos[1].paginas.map((x) => x.caminho), ["/a"]);
+  p.registro.parar();
+});
+
+test("pagehide sem página pendente não envia", async () => {
+  const p = pagina();
+  await setImmediate();
+  p.janela.dispatchEvent(new Event("pagehide"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 1);
+  p.registro.parar();
+});
+
+test("parar() remove o ouvinte de pagehide", async () => {
+  const p = pagina();
+  await setImmediate();
+  assert.ok(p.adicionados.includes("pagehide"));
+  p.avancar(60_000);
+  p.registro.navegar("/a");
+  p.registro.parar();
+  assert.ok(p.removidos.includes("pagehide"));
+  p.janela.dispatchEvent(new Event("pagehide"));
+  await setImmediate();
+  assert.equal(p.corpos.length, 1);
+});

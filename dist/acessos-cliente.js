@@ -70,6 +70,31 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
             pendente = false;
         });
     }
+    // Ao sair da página (pagehide, ou aba que fica oculta) as páginas ainda
+    // pendentes seguem já, sem esperar o intervalo; sem página pendente nada muda.
+    function aoSair() {
+        if (parado || paginas.length === 0)
+            return;
+        ultimaTentativa = agora();
+        const corpo = {
+            caminho: caminhoSeguro(caminhoAtual()),
+            paginas,
+            idioma: lerIdioma(),
+            fuso: lerFuso(),
+            tela: lerTela(),
+        };
+        paginas = [];
+        try {
+            void Promise.resolve(enviar(corpo)).catch(() => { });
+        }
+        catch {
+            // nunca lança na saída da página
+        }
+    }
+    function aoOcultar() {
+        if (documento.visibilityState === "hidden")
+            aoSair();
+    }
     function navegar(caminho) {
         if (parado)
             return;
@@ -89,6 +114,8 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
     }
     for (const evento of eventosJanela)
         janela.addEventListener(evento, atividade);
+    documento.addEventListener("visibilitychange", aoOcultar, { passive: true, capture: true });
+    janela.addEventListener("pagehide", aoSair);
     atividade();
     return {
         navegar,
@@ -98,6 +125,8 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
                 documento.removeEventListener(evento, atividade, true);
             for (const evento of eventosJanela)
                 janela.removeEventListener(evento, atividade);
+            documento.removeEventListener("visibilitychange", aoOcultar, true);
+            janela.removeEventListener("pagehide", aoSair);
         },
     };
 }

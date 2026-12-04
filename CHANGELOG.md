@@ -5,6 +5,23 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.17.1] — 2026-12-04
+
+### Corrigido
+
+- **`./acessos-cliente` — páginas pendentes seguem ao sair da página.** Em
+  `pagehide` (e quando a aba fica oculta), se há páginas acumuladas por
+  `navegar()` ainda não enviadas, o aviso sai já, sem esperar o intervalo de
+  `INTERVALO_AVISO_MS`, e conta como enviado. Sem página pendente nada muda
+  (o intervalo de 5 min continua valendo). O ouvinte de `pagehide` é removido
+  em `parar()`. Antes, a navegação feita nos últimos minutos antes de fechar a
+  aba se perdia no 0.17.0. Testes em `scripts/acessos-cliente.test.mjs`.
+
+### Para quem consome
+
+- Só comportamento; sem mudança de tipos nem de `exports`. Muda
+  `dist/acessos-cliente.js`.
+
 ## [0.17.0] — 2026-12-04
 
 ### Adicionado
