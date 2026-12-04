@@ -5,6 +5,31 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.17.0] — 2026-12-04
+
+### Adicionado
+
+- **`./acessos` — regra comum do registro de acessos.** Visita de 30 min de
+  inatividade (`decidirVisita`, `JANELA_VISITA_MS`, `INTERVALO_AVISO_MS`,
+  `RETENCAO_DIAS`), aparelho legível (`resumirAparelho`), local aproximado e IP
+  pelos cabeçalhos da Vercel (`localDaVercel`, `ipDaRequisicao`), caminho sem
+  query nem hash e sem `/api/*` (`caminhoSeguro`), domínio de origem externa
+  (`dominioDeOrigem`), quem pode ver (`podeVerAcessos`) e o envio da visita ao
+  central com timeout, que nunca lança (`enviarVisitaCentral`). Tipos
+  `VisitaAcesso` e `PaginaVisita`.
+- Testes em `scripts/acessos.test.mjs` (`pnpm test:acessos`).
+- **`./acessos-cliente` — controle de atividade no navegador.**
+  `iniciarRegistroAtividade()` avisa o servidor no máximo a cada
+  `INTERVALO_AVISO_MS`, só com a aba visível e sem nova tentativa em caso de
+  falha, acumula as páginas passadas a `navegar()` (por `caminhoSeguro`, sem
+  repetição consecutiva) e envia idioma, fuso e tela, lidos com proteção para
+  ambiente sem `navigator`. Tipo `CorpoAtividade`. Testes em
+  `scripts/acessos-cliente.test.mjs` (`pnpm test:acessos-cliente`).
+
+### Para quem consome
+
+- Só adição: nenhum export existente muda. Novo `dist/acessos.*`.
+
 ## [0.16.1] — 2026-10-17
 
 ### Corrigido

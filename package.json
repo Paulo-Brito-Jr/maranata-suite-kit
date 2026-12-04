@@ -1,6 +1,6 @@
 {
   "name": "@paulo-brito-jr/maranata-suite-kit",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "Kit da Suite Maranata — catálogo, membership, permissões, contratos canônicos e resolução headless de tutoriais.",
   "license": "MIT",
   "type": "module",
@@ -78,6 +78,16 @@
       "types": "./dist/date.d.ts",
       "import": "./dist/date.js",
       "default": "./dist/date.js"
+    },
+    "./acessos": {
+      "types": "./dist/acessos.d.ts",
+      "import": "./dist/acessos.js",
+      "default": "./dist/acessos.js"
+    },
+    "./acessos-cliente": {
+      "types": "./dist/acessos-cliente.d.ts",
+      "import": "./dist/acessos-cliente.js",
+      "default": "./dist/acessos-cliente.js"
     }
   },
   "scripts": {
@@ -94,6 +104,8 @@
     "test:permissions": "pnpm build && node --test scripts/permissions.test.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "prepublishOnly": "npm run build",
+    "test:acessos": "pnpm build && node --test scripts/acessos.test.mjs",
+    "test:acessos-cliente": "pnpm build && node --test scripts/acessos-cliente.test.mjs",
     "test:date": "pnpm build && node --test scripts/date.test.mjs",
     "test:sso": "pnpm build && node --test scripts/sso.test.mjs",
     "test:sso-types": "tsc -p tsconfig.sso-tests.json",
