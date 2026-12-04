@@ -170,7 +170,7 @@ export const MARANATA_SUITE_CATALOG: Record<string, SuiteCatalogEntry> = {
     nome: "Maranata Missões",
     url: "https://anem.com.br",
     icon: "🌍",
-    cor: "#163970",
+    cor: "#142033",
   },
 };
 

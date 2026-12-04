@@ -5,6 +5,19 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.18.2] — 2026-12-04
+
+### Corrigido
+
+- **`./catalog` — cor do Maranata Missões alinhada ao Key.** `missoes` passa de
+  `#163970` para `#142033` (azul-marinho da ANEM), a cor da fonte da verdade
+  (`maranata-key`).
+
+### Para quem consome
+
+- Só dado do catálogo; sem mudança de tipos nem de `exports`. Muda
+  `dist/catalog.js`.
+
 ## [0.18.1] — 2026-12-04
 
 ### Adicionado
