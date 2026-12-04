@@ -67,5 +67,33 @@ export declare function enviarVisitaCentral(opts: {
     fetchImpl?: typeof fetch;
     timeoutMs?: number;
 }): Promise<boolean>;
+/**
+ * Encaminha ao Key a atividade de uma pessoa (login e páginas visitadas).
+ * Monta ip, local, aparelho e origem a partir dos cabeçalhos. Nunca lança:
+ * devolve `false` em qualquer falha.
+ */
+export declare function encaminharAtividadeAoKey(o: {
+    keyUrl: string;
+    chave: string;
+    app: string;
+    cabecalhos: Cabecalhos;
+    pessoa: {
+        email: string;
+        nome?: string | null;
+    };
+    corpo: {
+        login?: boolean;
+        metodo?: string | null;
+        caminho?: string | null;
+        paginas?: {
+            caminho: string;
+            em: string;
+        }[];
+        tela?: string | null;
+        fuso?: string | null;
+        idioma?: string | null;
+    };
+    fetch?: typeof fetch;
+}): Promise<boolean>;
 export {};
 //# sourceMappingURL=acessos.d.ts.map

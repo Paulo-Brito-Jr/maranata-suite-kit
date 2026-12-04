@@ -1,6 +1,6 @@
 {
   "name": "@paulo-brito-jr/maranata-suite-kit",
-  "version": "0.17.2",
+  "version": "0.18.1",
   "description": "Kit da Suite Maranata — catálogo, membership, permissões, contratos canônicos e resolução headless de tutoriais.",
   "license": "MIT",
   "type": "module",
@@ -88,6 +88,16 @@
       "types": "./dist/acessos-cliente.d.ts",
       "import": "./dist/acessos-cliente.js",
       "default": "./dist/acessos-cliente.js"
+    },
+    "./acesso": {
+      "types": "./dist/acesso.d.ts",
+      "import": "./dist/acesso.js",
+      "default": "./dist/acesso.js"
+    },
+    "./alteracoes": {
+      "types": "./dist/alteracoes.d.ts",
+      "import": "./dist/alteracoes.js",
+      "default": "./dist/alteracoes.js"
     }
   },
   "scripts": {
@@ -109,7 +119,9 @@
     "test:date": "pnpm build && node --test scripts/date.test.mjs",
     "test:sso": "pnpm build && node --test scripts/sso.test.mjs",
     "test:sso-types": "tsc -p tsconfig.sso-tests.json",
-    "test:app-switcher": "pnpm build && node --test scripts/app-switcher.test.mjs"
+    "test:app-switcher": "pnpm build && node --test scripts/app-switcher.test.mjs",
+    "test:acesso": "pnpm build && node --test scripts/acesso.test.mjs",
+    "test:alteracoes": "pnpm build && node --test scripts/alteracoes.test.mjs"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
