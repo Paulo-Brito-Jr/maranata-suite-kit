@@ -90,3 +90,19 @@ test("precisaConferir", () => {
   assert.equal(precisaConferir(agora - 4 * 60 * 1000, agora), false);
   assert.equal(precisaConferir(agora - 5 * 60 * 1000, agora), true);
 });
+
+test("cache de negado: segunda chamada sem fetch", async () => {
+  const { f, chamadas } = falso(resp(404, {}));
+  assert.equal(await conferirAcessoNoKey({ ...base, fetch: f }), "negado");
+  assert.equal(await conferirAcessoNoKey({ ...base, fetch: f }), "negado");
+  assert.equal(chamadas.length, 1);
+});
+
+test("200 sem apps e corpo não-JSON: indisponivel", async () => {
+  const { f } = falso(resp(200, {}));
+  assert.equal(await conferirAcessoNoKey({ ...base, fetch: f }), "indisponivel");
+  limparCacheConferencia();
+  const ruim = { ok: true, status: 200, json: async () => { throw new SyntaxError("x"); } };
+  const { f: g } = falso(ruim);
+  assert.equal(await conferirAcessoNoKey({ ...base, fetch: g }), "indisponivel");
+});

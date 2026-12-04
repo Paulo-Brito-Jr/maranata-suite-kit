@@ -128,3 +128,43 @@ test("encaminharAtividadeAoKey: limita a 50 páginas e não lança", async () =>
   });
   assert.equal(r, false);
 });
+
+test("prepararAlteracao mede 8 KB em bytes (acentuados)", () => {
+  const p = prepararAlteracao({ acao: "a", entidade: "e", dados: { t: "ã".repeat(5000) } }, agora);
+  assert.deepEqual(p.dados, { cortado: true });
+});
+
+test("prepararAlteracao não lança com ciclo nem BigInt", () => {
+  const c = { a: 1 };
+  c.self = c;
+  const p1 = prepararAlteracao({ acao: "a", entidade: "e", dados: c }, agora);
+  assert.ok(p1.dados && typeof p1.dados === "object");
+  const p2 = prepararAlteracao({ acao: "a", entidade: "e", dados: { n: 10n } }, agora);
+  assert.deepEqual(p2.dados, { cortado: true });
+});
+
+test("enviarAlteracoesAoKey descarta item sem acao e envia os demais", async () => {
+  let corpo;
+  const f = async (_u, i) => { corpo = JSON.parse(i.body); return { ok: true, status: 204 }; };
+  const ok = await enviarAlteracoesAoKey({
+    keyUrl: "https://k.test", chave: "k", app: "x", fetch: f,
+    alteracoes: [{ acao: "a", entidade: "e" }, { acao: "  ", entidade: "e" }, { acao: "b", entidade: "e" }],
+  });
+  assert.equal(ok, true);
+  assert.equal(corpo.alteracoes.length, 2);
+});
+
+test("encaminharAtividadeAoKey trunca campos ao contrato", async () => {
+  let c;
+  await encaminharAtividadeAoKey({
+    keyUrl: "https://k.test", chave: "k", app: "x", cabecalhos: cab({}),
+    pessoa: { email: "a@b.com", nome: "n".repeat(300) },
+    corpo: { tela: "9".repeat(100), metodo: "m".repeat(100), fuso: "f".repeat(100), idioma: "i".repeat(100) },
+    fetch: async (_u, i) => { c = JSON.parse(i.body); return { ok: true, status: 204 }; },
+  });
+  assert.equal(c.tela.length, 20);
+  assert.equal(c.metodo.length, 40);
+  assert.equal(c.fuso.length, 60);
+  assert.equal(c.idioma.length, 20);
+  assert.equal(c.nome.length, 200);
+});

@@ -4,16 +4,27 @@ import { caminhoSeguro } from "./acessos.js";
 const SENSIVEL = /senha|password|token|secret|segredo|chave|hash|otp|pin/i;
 const LIMITE_DADOS_BYTES = 8 * 1024;
 const LOTE = 50;
-function limpar(valor) {
-    if (Array.isArray(valor))
-        return valor.map(limpar);
+function limpar(valor, caminho = new WeakSet()) {
     if (valor && typeof valor === "object" && !(valor instanceof Date)) {
-        const saida = {};
-        for (const [k, v] of Object.entries(valor)) {
-            if (SENSIVEL.test(k))
-                continue;
-            saida[k] = limpar(v);
+        if (caminho.has(valor))
+            return undefined; // referência circular: descarta
+        caminho.add(valor);
+        let saida;
+        if (Array.isArray(valor)) {
+            saida = valor.map((v) => limpar(v, caminho));
         }
+        else {
+            const obj = {};
+            for (const [k, v] of Object.entries(valor)) {
+                if (SENSIVEL.test(k))
+                    continue;
+                const l = limpar(v, caminho);
+                if (l !== undefined)
+                    obj[k] = l;
+            }
+            saida = obj;
+        }
+        caminho.delete(valor);
         return saida;
     }
     return valor;
@@ -28,10 +39,16 @@ export function prepararAlteracao(e, agora = new Date()) {
     const quando = (Number.isNaN(q.getTime()) ? agora : q).toISOString();
     let dados = null;
     if (e.dados !== undefined && e.dados !== null) {
-        dados = limpar(e.dados);
-        const tamanho = JSON.stringify(dados)?.length ?? 0;
-        if (tamanho > LIMITE_DADOS_BYTES)
+        try {
+            dados = limpar(e.dados);
+            const json = JSON.stringify(dados);
+            const bytes = json === undefined ? 0 : new TextEncoder().encode(json).length;
+            if (bytes > LIMITE_DADOS_BYTES)
+                dados = { cortado: true };
+        }
+        catch {
             dados = { cortado: true };
+        }
     }
     return {
         quando,
@@ -49,7 +66,17 @@ export async function enviarAlteracoesAoKey(o) {
     try {
         const f = o.fetch ?? fetch;
         const url = `${o.keyUrl.replace(/\/+$/, "")}/api/alteracoes`;
-        const preparadas = o.alteracoes.map((a) => prepararAlteracao(a));
+        const preparadas = [];
+        for (const a of o.alteracoes) {
+            try {
+                if (!a.acao?.trim() || !a.entidade?.trim())
+                    continue;
+                preparadas.push(prepararAlteracao(a));
+            }
+            catch {
+                // item ruim não derruba o lote
+            }
+        }
         let tudoOk = true;
         for (let i = 0; i < preparadas.length; i += LOTE) {
             const resp = await f(url, {
