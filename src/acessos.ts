@@ -204,3 +204,69 @@ export async function enviarVisitaCentral(opts: {
     clearTimeout(timer);
   }
 }
+
+/**
+ * Encaminha ao Key a atividade de uma pessoa (login e páginas visitadas).
+ * Monta ip, local, aparelho e origem a partir dos cabeçalhos. Nunca lança:
+ * devolve `false` em qualquer falha.
+ */
+export async function encaminharAtividadeAoKey(o: {
+  keyUrl: string;
+  chave: string;
+  app: string;
+  cabecalhos: Cabecalhos;
+  pessoa: { email: string; nome?: string | null };
+  corpo: {
+    login?: boolean;
+    metodo?: string | null;
+    caminho?: string | null;
+    paginas?: { caminho: string; em: string }[];
+    tela?: string | null;
+    fuso?: string | null;
+    idioma?: string | null;
+  };
+  fetch?: typeof fetch;
+}): Promise<boolean> {
+  try {
+    const h = o.cabecalhos;
+    const ua = h.get("user-agent");
+    const host = (h.get("host") ?? "").split(":")[0] ?? "";
+    const paginas: PaginaVisita[] = [];
+    for (const p of o.corpo.paginas ?? []) {
+      const c = caminhoSeguro(p.caminho);
+      if (c) paginas.push({ caminho: c, em: p.em });
+      if (paginas.length >= 50) break;
+    }
+    const nome = o.pessoa.nome ?? null;
+    const payload = {
+      app: o.app,
+      email: o.pessoa.email.trim().toLowerCase(),
+      nome: nome === null ? null : nome.slice(0, 200),
+      login: o.corpo.login === true,
+      metodo: o.corpo.metodo ?? null,
+      caminho: o.corpo.caminho ? caminhoSeguro(o.corpo.caminho) : null,
+      paginas,
+      tela: o.corpo.tela ?? null,
+      fuso: o.corpo.fuso ?? null,
+      idioma: o.corpo.idioma ?? null,
+      ip: ipDaRequisicao(h),
+      userAgent: ua ? ua.slice(0, 500) : null,
+      aparelho: resumirAparelho(ua),
+      ...localDaVercel(h),
+      origemExterna: dominioDeOrigem(h.get("referer"), host),
+    };
+    const f = o.fetch ?? fetch;
+    const resp = await f(`${o.keyUrl.replace(/\/+$/, "")}/api/acessos/atividade`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${o.chave}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
