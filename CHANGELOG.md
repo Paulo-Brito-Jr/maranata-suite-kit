@@ -5,6 +5,30 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.18.0] — 2026-12-04
+
+### Adicionado
+
+- **`./acesso` — conferência da concessão no Key.** `conferirAcessoNoKey`
+  consulta `GET /api/membership/{email}` (timeout de 5 s, e-mail minúsculo) e
+  devolve `liberado`, `negado` (404 ou app fora da lista) ou `indisponivel`
+  (rede, 5xx, 401, espera); guarda `liberado`/`negado` por `app|email` por 5 min
+  e nunca guarda `indisponivel`. `APPS_SEM_CONCESSAO` (`ministerio`,
+  `maranata-app`) passam direto. Também `precisaConferir`,
+  `INTERVALO_CONFERENCIA_MS` e `limparCacheConferencia` (só para teste).
+- **`./acessos` — `encaminharAtividadeAoKey`.** Envia login e páginas visitadas
+  a `POST {key}/api/acessos/atividade`, com ip, local, aparelho e origem
+  externa montados dos cabeçalhos; caminhos passam por `caminhoSeguro` (até 50
+  páginas). Nunca lança.
+- **`./alteracoes` — histórico de alterações.** `prepararAlteracao` remove
+  chaves sensíveis (recursivo, antes de medir), aplica `caminhoSeguro` e limita
+  `dados` a 8 KB (`{ "cortado": true }`); `enviarAlteracoesAoKey` envia em
+  lotes de 50 a `POST {key}/api/alteracoes`. Nunca lança.
+
+### Para quem consome
+
+- Dois novos `exports` (`./acesso`, `./alteracoes`); o restante não muda.
+
 ## [0.17.1] — 2026-12-04
 
 ### Corrigido

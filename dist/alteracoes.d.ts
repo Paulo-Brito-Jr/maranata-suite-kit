@@ -1,0 +1,31 @@
+export type AlteracaoEntrada = {
+    quando?: string | Date;
+    email?: string | null;
+    nome?: string | null;
+    acao: string;
+    entidade: string;
+    entidadeId?: string | null;
+    resumo?: string | null;
+    caminho?: string | null;
+    dados?: unknown;
+};
+export type AlteracaoPreparada = {
+    quando: string;
+    email: string | null;
+    nome: string | null;
+    acao: string;
+    entidade: string;
+    entidadeId: string | null;
+    resumo: string | null;
+    caminho: string | null;
+    dados: unknown;
+};
+export declare function prepararAlteracao(e: AlteracaoEntrada, agora?: Date): AlteracaoPreparada;
+export declare function enviarAlteracoesAoKey(o: {
+    keyUrl: string;
+    chave: string;
+    app: string;
+    alteracoes: AlteracaoEntrada[];
+    fetch?: typeof fetch;
+}): Promise<boolean>;
+//# sourceMappingURL=alteracoes.d.ts.map
