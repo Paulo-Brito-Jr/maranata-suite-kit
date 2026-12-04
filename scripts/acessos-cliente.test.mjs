@@ -148,28 +148,60 @@ test("parar() remove os ouvintes e silencia eventos", async () => {
   assert.equal(p.corpos.length, 1);
 });
 
-test("idioma, fuso e tela: nulos sem navigator/screen; lidos quando existem", async () => {
-  const p = pagina();
-  await setImmediate();
-  const c = p.corpos[0];
-  for (const k of ["idioma", "fuso", "tela"]) {
-    assert.ok(c[k] === null || typeof c[k] === "string");
-  }
-  p.registro.parar();
+function trocarGlobal(nome, valor) {
+  const antes = Object.getOwnPropertyDescriptor(globalThis, nome);
+  Object.defineProperty(globalThis, nome, { value: valor, configurable: true, writable: true });
+  return () => {
+    if (antes) Object.defineProperty(globalThis, nome, antes);
+    else Reflect.deleteProperty(globalThis, nome);
+  };
+}
 
-  const antes = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  Object.defineProperty(globalThis, "navigator", { value: { language: "pt-BR" }, configurable: true });
-  Object.defineProperty(globalThis, "screen", { value: { width: 390, height: 844 }, configurable: true });
+test("ambiente sem navigator, screen e Intl (SSR): idioma, tela e fuso nulos, sem lançar", async () => {
+  const restaurar = [
+    trocarGlobal("navigator", undefined),
+    trocarGlobal("screen", undefined),
+    trocarGlobal("Intl", undefined),
+  ];
   try {
-    const q = pagina();
+    const p = pagina();
     await setImmediate();
-    assert.equal(q.corpos[0].idioma, "pt-BR");
-    assert.equal(q.corpos[0].tela, "390x844");
-    assert.equal(typeof q.corpos[0].fuso, "string");
-    q.registro.parar();
+    assert.equal(p.corpos.length, 1);
+    assert.equal(p.corpos[0].idioma, null);
+    assert.equal(p.corpos[0].tela, null);
+    assert.equal(p.corpos[0].fuso, null);
+    p.registro.parar();
   } finally {
-    if (antes) Object.defineProperty(globalThis, "navigator", antes);
-    else Reflect.deleteProperty(globalThis, "navigator");
-    Reflect.deleteProperty(globalThis, "screen");
+    for (const r of restaurar.reverse()) r();
+  }
+});
+
+test("Intl.DateTimeFormat que lança: fuso nulo, sem lançar", async () => {
+  const original = Intl.DateTimeFormat;
+  Intl.DateTimeFormat = function () { throw new Error("sem Intl"); };
+  try {
+    const p = pagina();
+    await setImmediate();
+    assert.equal(p.corpos[0].fuso, null);
+    p.registro.parar();
+  } finally {
+    Intl.DateTimeFormat = original;
+  }
+});
+
+test("navigator e screen presentes: idioma e tela lidos, fuso é texto", async () => {
+  const restaurar = [
+    trocarGlobal("navigator", { language: "pt-BR" }),
+    trocarGlobal("screen", { width: 390, height: 844 }),
+  ];
+  try {
+    const p = pagina();
+    await setImmediate();
+    assert.equal(p.corpos[0].idioma, "pt-BR");
+    assert.equal(p.corpos[0].tela, "390x844");
+    assert.equal(typeof p.corpos[0].fuso, "string");
+    p.registro.parar();
+  } finally {
+    for (const r of restaurar.reverse()) r();
   }
 });
