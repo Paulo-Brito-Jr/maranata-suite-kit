@@ -5,6 +5,21 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.17.2] — 2026-12-04
+
+### Adicionado
+
+- **`./catalog` — Maranata Missões (`missoes`).** Nova entrada no snapshot:
+  nome "Maranata Missões", URL `https://anem.com.br` (domínio próprio, fora de
+  `*.maranata.app`), ícone 🌍 e cor `#163970`. O app-switcher e o
+  `catalogAsApps()` passam a enxergá-lo; `canonicalAppUrl("missoes")` resolve
+  para o domínio de produção.
+
+### Para quem consome
+
+- Só dados do catálogo; sem mudança de tipos nem de `exports`. Muda
+  `dist/catalog.js`.
+
 ## [0.17.1] — 2026-12-04
 
 ### Corrigido

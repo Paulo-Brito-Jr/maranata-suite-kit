@@ -164,6 +164,14 @@ export const MARANATA_SUITE_CATALOG: Record<string, SuiteCatalogEntry> = {
     icon: "🕊️",
     cor: "#ff6e32",
   },
+  // Domínio próprio (site público da ANEM), não *.maranata.app.
+  missoes: {
+    slug: "missoes",
+    nome: "Maranata Missões",
+    url: "https://anem.com.br",
+    icon: "🌍",
+    cor: "#163970",
+  },
 };
 
 /**
