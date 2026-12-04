@@ -18,6 +18,13 @@ commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
   central com timeout, que nunca lança (`enviarVisitaCentral`). Tipos
   `VisitaAcesso` e `PaginaVisita`.
 - Testes em `scripts/acessos.test.mjs` (`pnpm test:acessos`).
+- **`./acessos-cliente` — controle de atividade no navegador.**
+  `iniciarRegistroAtividade()` avisa o servidor no máximo a cada
+  `INTERVALO_AVISO_MS`, só com a aba visível e sem nova tentativa em caso de
+  falha, acumula as páginas passadas a `navegar()` (por `caminhoSeguro`, sem
+  repetição consecutiva) e envia idioma, fuso e tela, lidos com proteção para
+  ambiente sem `navigator`. Tipo `CorpoAtividade`. Testes em
+  `scripts/acessos-cliente.test.mjs` (`pnpm test:acessos-cliente`).
 
 ### Para quem consome
 
