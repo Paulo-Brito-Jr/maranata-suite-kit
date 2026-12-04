@@ -1,0 +1,163 @@
+// Registro de acessos da Suite Maranata — regra pura e comum a todos os apps.
+//
+// Um "acesso" é uma VISITA: uma pessoa usando um app, com janela de 30 min de
+// inatividade. Este módulo só decide e normaliza (visita nova ou estendida,
+// aparelho, local, caminho sem dado pessoal, quem pode ver) e envia a visita ao
+// central. Não toca em banco nem em cookie: quem grava é o app dono do registro.
+/** Inatividade que fecha uma visita: 30 min sem interação abre outra. */
+export const JANELA_VISITA_MS = 30 * 60 * 1000;
+/** De quanto em quanto tempo o navegador avisa que a visita segue viva. */
+export const INTERVALO_AVISO_MS = 5 * 60 * 1000;
+/** Por quantos dias o central guarda as visitas. */
+export const RETENCAO_DIAS = 365;
+/** Estende a visita aberta se a última atividade foi há menos de 30 min. */
+export function decidirVisita(ultimaAtividade, agora) {
+    if (!ultimaAtividade)
+        return "abrir";
+    const parado = agora.getTime() - ultimaAtividade.getTime();
+    return parado < JANELA_VISITA_MS ? "estender" : "abrir";
+}
+function sistema(ua) {
+    if (/iPhone/.test(ua))
+        return "iPhone";
+    if (/iPad/.test(ua))
+        return "iPad";
+    if (/Android/.test(ua))
+        return "Android";
+    if (/Windows/.test(ua))
+        return "Windows";
+    if (/Macintosh|Mac OS X/.test(ua))
+        return "Mac";
+    if (/CrOS/.test(ua))
+        return "ChromeOS";
+    if (/Linux/.test(ua))
+        return "Linux";
+    return null;
+}
+// A ordem importa: navegadores derivados do Chrome trazem "Chrome/" também.
+const NAVEGADORES = [
+    ["Samsung", /SamsungBrowser\/(\d+)/],
+    ["Edge", /Edg(?:e|A|iOS)?\/(\d+)/],
+    ["Opera", /OPR\/(\d+)/],
+    ["Firefox", /(?:Firefox|FxiOS)\/(\d+)/],
+    ["Chrome", /(?:CriOS|Chrome)\/(\d+)/],
+    ["Safari", /Version\/(\d+)[^]*Safari\//],
+];
+function navegador(ua) {
+    for (const [nome, re] of NAVEGADORES) {
+        const m = re.exec(ua);
+        if (m)
+            return `${nome} ${m[1]}`;
+    }
+    return null;
+}
+/** "Android · Chrome 158": sistema e navegador legíveis, sem o user-agent cru. */
+export function resumirAparelho(userAgent) {
+    if (!userAgent)
+        return "desconhecido";
+    const so = sistema(userAgent);
+    const nav = navegador(userAgent);
+    if (so && nav)
+        return `${so} · ${nav}`;
+    return so ?? nav ?? "desconhecido";
+}
+function decodificar(valor) {
+    if (!valor)
+        return null;
+    try {
+        return decodeURIComponent(valor);
+    }
+    catch {
+        return null;
+    }
+}
+/** Local aproximado que a Vercel já coloca nos cabeçalhos da requisição. */
+export function localDaVercel(h) {
+    return {
+        pais: h.get("x-vercel-ip-country") || null,
+        estado: h.get("x-vercel-ip-country-region") || null,
+        cidade: decodificar(h.get("x-vercel-ip-city")),
+    };
+}
+/** IP do cliente: o primeiro de `x-forwarded-for`. */
+export function ipDaRequisicao(h) {
+    const primeiro = h.get("x-forwarded-for")?.split(",")[0]?.trim();
+    return primeiro || null;
+}
+/**
+ * Só o caminho, sem query nem hash (podem carregar token ou dado pessoal).
+ * `null` para `/api/*` e para entrada que não é caminho nem URL válida.
+ */
+export function caminhoSeguro(urlOuCaminho) {
+    if (!urlOuCaminho)
+        return null;
+    let caminho;
+    if (urlOuCaminho.startsWith("/")) {
+        caminho = urlOuCaminho.split(/[?#]/)[0] ?? "";
+    }
+    else {
+        try {
+            caminho = new URL(urlOuCaminho).pathname;
+        }
+        catch {
+            return null;
+        }
+    }
+    if (!caminho.startsWith("/"))
+        return null;
+    if (caminho === "/api" || caminho.startsWith("/api/"))
+        return null;
+    return caminho;
+}
+/** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
+export function dominioDeOrigem(referer, hostAtual) {
+    if (!referer)
+        return null;
+    try {
+        const host = new URL(referer).hostname.toLowerCase();
+        if (!host || host === hostAtual.toLowerCase())
+            return null;
+        return host;
+    }
+    catch {
+        return null;
+    }
+}
+/** `lista` é a variável de ambiente com e-mails separados por vírgula. */
+export function podeVerAcessos(email, lista) {
+    if (!email || !lista)
+        return false;
+    const alvo = email.trim().toLowerCase();
+    if (!alvo)
+        return false;
+    return lista
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+        .includes(alvo);
+}
+/** Envia a visita ao central. Nunca lança: devolve `false` em qualquer falha. */
+export async function enviarVisitaCentral(opts) {
+    const controle = new AbortController();
+    const timer = setTimeout(() => controle.abort(), opts.timeoutMs ?? 3000);
+    try {
+        const f = opts.fetchImpl ?? fetch;
+        const resp = await f(`${opts.url.replace(/\/+$/, "")}/api/acessos`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${opts.chave}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(opts.visita),
+            signal: controle.signal,
+        });
+        return resp.ok;
+    }
+    catch {
+        return false;
+    }
+    finally {
+        clearTimeout(timer);
+    }
+}
+//# sourceMappingURL=acessos.js.map

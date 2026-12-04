@@ -1,0 +1,71 @@
+/** Inatividade que fecha uma visita: 30 min sem interação abre outra. */
+export declare const JANELA_VISITA_MS: number;
+/** De quanto em quanto tempo o navegador avisa que a visita segue viva. */
+export declare const INTERVALO_AVISO_MS: number;
+/** Por quantos dias o central guarda as visitas. */
+export declare const RETENCAO_DIAS = 365;
+export type PaginaVisita = {
+    caminho: string;
+    /** Instante da visita à página, ISO 8601. */
+    em: string;
+};
+export type VisitaAcesso = {
+    app: string;
+    visitaId: string;
+    pessoaId: string;
+    idIdentidade: string | null;
+    email: string | null;
+    nome: string | null;
+    inicio: string;
+    fim: string;
+    interacoes: number;
+    login: boolean;
+    metodo: string | null;
+    aparelho: string;
+    userAgent: string | null;
+    ip: string | null;
+    pais: string | null;
+    estado: string | null;
+    cidade: string | null;
+    idioma: string | null;
+    fuso: string | null;
+    tela: string | null;
+    primeiraPagina: string | null;
+    origemExterna: string | null;
+    paginas: PaginaVisita[];
+    origem: "registro" | "estimado";
+};
+type Cabecalhos = {
+    get(nome: string): string | null;
+};
+/** Estende a visita aberta se a última atividade foi há menos de 30 min. */
+export declare function decidirVisita(ultimaAtividade: Date | null, agora: Date): "estender" | "abrir";
+/** "Android · Chrome 158": sistema e navegador legíveis, sem o user-agent cru. */
+export declare function resumirAparelho(userAgent: string | null): string;
+/** Local aproximado que a Vercel já coloca nos cabeçalhos da requisição. */
+export declare function localDaVercel(h: Cabecalhos): {
+    pais: string | null;
+    estado: string | null;
+    cidade: string | null;
+};
+/** IP do cliente: o primeiro de `x-forwarded-for`. */
+export declare function ipDaRequisicao(h: Cabecalhos): string | null;
+/**
+ * Só o caminho, sem query nem hash (podem carregar token ou dado pessoal).
+ * `null` para `/api/*` e para entrada que não é caminho nem URL válida.
+ */
+export declare function caminhoSeguro(urlOuCaminho: string): string | null;
+/** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
+export declare function dominioDeOrigem(referer: string | null, hostAtual: string): string | null;
+/** `lista` é a variável de ambiente com e-mails separados por vírgula. */
+export declare function podeVerAcessos(email: string | null | undefined, lista: string | undefined): boolean;
+/** Envia a visita ao central. Nunca lança: devolve `false` em qualquer falha. */
+export declare function enviarVisitaCentral(opts: {
+    url: string;
+    chave: string;
+    visita: VisitaAcesso;
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+}): Promise<boolean>;
+export {};
+//# sourceMappingURL=acessos.d.ts.map
