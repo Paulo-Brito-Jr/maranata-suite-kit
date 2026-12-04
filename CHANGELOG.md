@@ -5,6 +5,19 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.18.3] — 2026-12-04
+
+### Adicionado
+
+- **`./acesso` — pausa de 60 s em `indisponivel`.** Erro de rede ou timeout abre
+  um disjuntor por `keyUrl`; resposta ruim (401, 5xx, corpo malformado) pausa só
+  aquele `app|email`. Em ambos a chamada devolve `indisponivel` sem rede. Exporta
+  `PAUSA_INDISPONIVEL_MS`. O cache de 5 min de `liberado`/`negado` não muda.
+
+### Para quem consome
+
+- Sem mudança de `exports`; só `dist/acesso.js` e `dist/acesso.d.ts`.
+
 ## [0.18.2] — 2026-12-04
 
 ### Corrigido
