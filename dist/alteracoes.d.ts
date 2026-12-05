@@ -27,5 +27,11 @@ export declare function enviarAlteracoesAoKey(o: {
     app: string;
     alteracoes: AlteracaoEntrada[];
     fetch?: typeof fetch;
+    /** Orçamento total de tempo do envio, com a nova tentativa. Padrão 25 s. */
+    limiteMs?: number;
+    /** Só para teste. */
+    esperar?: (ms: number) => Promise<void>;
+    /** Só para teste. */
+    agoraMs?: () => number;
 }): Promise<boolean>;
 //# sourceMappingURL=alteracoes.d.ts.map
