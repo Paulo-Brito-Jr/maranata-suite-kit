@@ -5,6 +5,36 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.18.4] — 2026-12-04
+
+### Corrigido
+
+- **`./acesso` — só o 404 do Key nega.** Um 404 só vira `negado` quando o corpo é
+  exatamente `{"error":"not found"}`. Qualquer outro 404 (URL errada, rota
+  inexistente, HTML da Vercel) vira `indisponivel`, com a pausa de 60 s da pessoa;
+  antes uma `keyUrl` errada trancava todo mundo.
+- **`./acesso` — nunca lança com entrada ruim.** O `trim`/`replace` de e-mail e
+  `keyUrl` passou para dentro do `try`: valor que não é texto vira `indisponivel`.
+- **`./acesso` — `APPS_SEM_CONCESSAO` igual à do Key.** Faltava `missoes`; o teste
+  fixa a lista (`ministerio`, `maranata-app`, `missoes`).
+
+### Adicionado
+
+- **`./alteracoes` — uma nova tentativa com o Key fora.** `enviarAlteracoesAoKey`
+  reenvia uma única vez os lotes que falharam (erro de rede antes da resposta, 429
+  ou 5xx), depois de 1,5 s de espera, e nenhuma se o disjuntor do `keyUrl` estiver aberto ou se
+  passar do orçamento de tempo (`limiteMs`, padrão 25 s). Timeout não repete (o
+  Key pode ter gravado e a repetição duplicaria): o lote e os seguintes ficam sem
+  nova tentativa e a função devolve `false`. Sem fila persistente.
+- **`./acesso` — `keyEmPausa(keyUrl, agora?)`** diz se o disjuntor do `keyUrl`
+  está aberto.
+
+### Para quem consome
+
+- Sem mudança de `exports`; `dist/acesso.*` e `dist/alteracoes.*`.
+- Nota: o campo `origemExterna` do registro continua em uso (o Key o grava e
+  exibe); não foi marcado como obsoleto.
+
 ## [0.18.3] — 2026-12-04
 
 ### Adicionado

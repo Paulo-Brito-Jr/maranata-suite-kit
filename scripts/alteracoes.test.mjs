@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { conferirAcessoNoKey, limparCacheConferencia } from "@paulo-brito-jr/maranata-suite-kit/acesso";
 import { encaminharAtividadeAoKey } from "@paulo-brito-jr/maranata-suite-kit/acessos";
 import { enviarAlteracoesAoKey, prepararAlteracao } from "@paulo-brito-jr/maranata-suite-kit/alteracoes";
 
@@ -54,8 +55,9 @@ test("enviarAlteracoesAoKey: 120 itens = 3 POSTs (50/50/20)", async () => {
 
 test("enviarAlteracoesAoKey: falha devolve false sem lançar; lista vazia é true", async () => {
   const base = { keyUrl: "https://k.test", chave: "k", app: "x" };
-  assert.equal(await enviarAlteracoesAoKey({ ...base, alteracoes: [{ acao: "a", entidade: "e" }], fetch: async () => { throw new Error("x"); } }), false);
-  assert.equal(await enviarAlteracoesAoKey({ ...base, alteracoes: [{ acao: "a", entidade: "e" }], fetch: async () => ({ ok: false, status: 500 }) }), false);
+  const esperar = async () => {};
+  assert.equal(await enviarAlteracoesAoKey({ ...base, esperar, alteracoes: [{ acao: "a", entidade: "e" }], fetch: async () => { throw new Error("x"); } }), false);
+  assert.equal(await enviarAlteracoesAoKey({ ...base, esperar, alteracoes: [{ acao: "a", entidade: "e" }], fetch: async () => ({ ok: false, status: 500 }) }), false);
   assert.equal(await enviarAlteracoesAoKey({ ...base, alteracoes: [] }), true);
 });
 
@@ -167,4 +169,141 @@ test("encaminharAtividadeAoKey trunca campos ao contrato", async () => {
   assert.equal(c.fuso.length, 60);
   assert.equal(c.idioma.length, 20);
   assert.equal(c.nome.length, 200);
+});
+
+// --- uma nova tentativa limitada quando o Key está fora ---
+const um = [{ acao: "a", entidade: "e" }];
+const baseR = { keyUrl: "https://key.retry.test", chave: "k", app: "x", alteracoes: um };
+
+test("retry: 500 e depois 204 = true com exatamente 2 chamadas e espera de até 2 s", async () => {
+  limparCacheConferencia();
+  const respostas = [{ ok: false, status: 500 }, { ok: true, status: 204 }];
+  const esperas = [];
+  let n = 0;
+  const ok = await enviarAlteracoesAoKey({
+    ...baseR,
+    fetch: async () => respostas[n++],
+    esperar: async (ms) => { esperas.push(ms); },
+  });
+  assert.equal(ok, true);
+  assert.equal(n, 2);
+  assert.equal(esperas.length, 1);
+  assert.ok(esperas[0] > 0 && esperas[0] <= 2000);
+});
+
+test("retry: erro de rede e depois sucesso = true; nunca passa de 2 chamadas", async () => {
+  limparCacheConferencia();
+  let n = 0;
+  const ok = await enviarAlteracoesAoKey({
+    ...baseR,
+    fetch: async () => { n++; if (n === 1) throw new Error("rede"); return { ok: true, status: 204 }; },
+    esperar: async () => {},
+  });
+  assert.equal(ok, true);
+  assert.equal(n, 2);
+  n = 0;
+  const ruim = await enviarAlteracoesAoKey({
+    ...baseR,
+    fetch: async () => { n++; throw new Error("rede"); },
+    esperar: async () => {},
+  });
+  assert.equal(ruim, false);
+  assert.equal(n, 2);
+});
+
+test("retry: 4xx (exceto 429) não repete; 429 repete", async () => {
+  limparCacheConferencia();
+  for (const [status, esperado] of [[400, 1], [401, 1], [403, 1], [429, 2], [503, 2]]) {
+    let n = 0;
+    await enviarAlteracoesAoKey({ ...baseR, fetch: async () => { n++; return { ok: false, status }; }, esperar: async () => {} });
+    assert.equal(n, esperado, `status ${status}`);
+  }
+});
+
+test("retry: disjuntor aberto = nenhuma nova tentativa", async () => {
+  limparCacheConferencia();
+  const keyUrl = "https://key.aberto.test";
+  const agoraMs = Date.now();
+  await conferirAcessoNoKey({ keyUrl, chave: "k", app: "rodizio", email: "a@b.com", agora: () => agoraMs, fetch: async () => { throw new Error("rede"); } });
+  let n = 0;
+  const esperas = [];
+  const ok = await enviarAlteracoesAoKey({
+    ...baseR, keyUrl,
+    fetch: async () => { n++; return { ok: false, status: 500 }; },
+    esperar: async (ms) => { esperas.push(ms); },
+  });
+  assert.equal(ok, false);
+  assert.equal(n, 1);
+  assert.equal(esperas.length, 0);
+  limparCacheConferencia();
+});
+
+test("retry: sem orçamento de tempo para esperar + tentar, não repete", async () => {
+  limparCacheConferencia();
+  let t = 0;
+  let n = 0;
+  const ok = await enviarAlteracoesAoKey({
+    ...baseR,
+    limiteMs: 5000,
+    agoraMs: () => t,
+    fetch: async () => { n++; t += 4500; return { ok: false, status: 500 }; },
+    esperar: async () => {},
+  });
+  assert.equal(ok, false);
+  assert.equal(n, 1);
+});
+
+test("retry: só os lotes que falharam são reenviados", async () => {
+  limparCacheConferencia();
+  const alteracoes = Array.from({ length: 120 }, (_, i) => ({ acao: "a", entidade: "e", entidadeId: String(i) }));
+  const vistos = [];
+  let chamadaDoSegundo = 0;
+  const f = async (_u, init) => {
+    const c = JSON.parse(init.body);
+    vistos.push(c.alteracoes.length);
+    if (c.alteracoes.length === 50 && c.alteracoes[0].entidadeId === "50") {
+      chamadaDoSegundo++;
+      if (chamadaDoSegundo === 1) return { ok: false, status: 502 };
+    }
+    return { ok: true, status: 204 };
+  };
+  const ok = await enviarAlteracoesAoKey({ ...baseR, alteracoes, fetch: f, esperar: async () => {} });
+  assert.equal(ok, true);
+  assert.deepEqual(vistos, [50, 50, 20, 50]);
+});
+
+test("e-mail/keyUrl que não são texto: enviarAlteracoesAoKey devolve false sem lançar", async () => {
+  assert.equal(await enviarAlteracoesAoKey({ ...baseR, keyUrl: null, fetch: async () => ({ ok: true }) }), false);
+});
+
+test("retry: timeout no envio NÃO repete (o Key pode ter gravado) e devolve false", async () => {
+  limparCacheConferencia();
+  for (const erro of [new DOMException("tempo", "TimeoutError"), new DOMException("abortado", "AbortError")]) {
+    let n = 0;
+    const esperas = [];
+    const ok = await enviarAlteracoesAoKey({
+      ...baseR,
+      fetch: async () => { n++; throw erro; },
+      esperar: async (ms) => { esperas.push(ms); },
+    });
+    assert.equal(ok, false);
+    assert.equal(n, 1);
+    assert.equal(esperas.length, 0);
+  }
+});
+
+test("retry: lote que estoura o tempo e os seguintes ficam sem nova tentativa; falha anterior ainda repete", async () => {
+  limparCacheConferencia();
+  const alteracoes = Array.from({ length: 150 }, (_, i) => ({ acao: "a", entidade: "e", entidadeId: String(i) }));
+  const vistos = [];
+  const f = async (_u, init) => {
+    const primeiro = JSON.parse(init.body).alteracoes[0].entidadeId;
+    vistos.push(primeiro);
+    if (primeiro === "0" && vistos.filter((v) => v === "0").length === 1) return { ok: false, status: 503 };
+    if (primeiro === "50") throw new DOMException("tempo", "TimeoutError");
+    return { ok: true, status: 204 };
+  };
+  const ok = await enviarAlteracoesAoKey({ ...baseR, alteracoes, fetch: f, esperar: async () => {} });
+  assert.equal(ok, false);
+  assert.deepEqual(vistos, ["0", "50", "0"]); // o lote 100 nunca vai; o 50 não repete; o 0 repete
 });
