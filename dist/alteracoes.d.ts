@@ -1,3 +1,5 @@
+import { chaveDoHistorico } from "./acessos.js";
+export { chaveDoHistorico };
 export type AlteracaoEntrada = {
     quando?: string | Date;
     email?: string | null;
@@ -23,6 +25,7 @@ export type AlteracaoPreparada = {
 export declare function prepararAlteracao(e: AlteracaoEntrada, agora?: Date): AlteracaoPreparada;
 export declare function enviarAlteracoesAoKey(o: {
     keyUrl: string;
+    /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
     chave: string;
     app: string;
     alteracoes: AlteracaoEntrada[];

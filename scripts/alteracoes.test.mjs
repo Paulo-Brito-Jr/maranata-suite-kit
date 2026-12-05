@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { conferirAcessoNoKey, limparCacheConferencia } from "@paulo-brito-jr/maranata-suite-kit/acesso";
 import { encaminharAtividadeAoKey } from "@paulo-brito-jr/maranata-suite-kit/acessos";
-import { enviarAlteracoesAoKey, prepararAlteracao } from "@paulo-brito-jr/maranata-suite-kit/alteracoes";
+import { chaveDoHistorico as chaveDoHistoricoAlt, enviarAlteracoesAoKey, prepararAlteracao } from "@paulo-brito-jr/maranata-suite-kit/alteracoes";
 
 const agora = new Date("2026-12-04T15:00:00Z");
 const cab = (obj) => ({ get: (n) => (n in obj ? obj[n] : null) });
@@ -306,4 +306,46 @@ test("retry: lote que estoura o tempo e os seguintes ficam sem nova tentativa; f
   const ok = await enviarAlteracoesAoKey({ ...baseR, alteracoes, fetch: f, esperar: async () => {} });
   assert.equal(ok, false);
   assert.deepEqual(vistos, ["0", "50", "0"]); // o lote 100 nunca vai; o 50 não repete; o 0 repete
+});
+
+async function comEnvHistorico(valor, fn) {
+  const antes = process.env.MARANATA_HISTORICO_KEY;
+  if (valor === undefined) delete process.env.MARANATA_HISTORICO_KEY;
+  else process.env.MARANATA_HISTORICO_KEY = valor;
+  try {
+    return await fn();
+  } finally {
+    if (antes === undefined) delete process.env.MARANATA_HISTORICO_KEY;
+    else process.env.MARANATA_HISTORICO_KEY = antes;
+  }
+}
+
+test("chaveDoHistorico também sai pelo subpath ./alteracoes", async () => {
+  await comEnvHistorico("kapp", () => assert.equal(chaveDoHistoricoAlt("suite"), "kapp"));
+  await comEnvHistorico(" ", () => assert.equal(chaveDoHistoricoAlt("suite"), "suite"));
+});
+
+test("enviarAlteracoesAoKey e encaminharAtividadeAoKey mandam a chave do app quando a env existe", async () => {
+  const alteracoes = async () => {
+    let auth;
+    await enviarAlteracoesAoKey({
+      keyUrl: "https://k-chave-app.test", chave: "suite", app: "x", alteracoes: [{ acao: "a", entidade: "e" }],
+      fetch: async (_u, i) => { auth = i.headers.Authorization; return { ok: true, status: 204 }; },
+    });
+    return auth;
+  };
+  const atividade = async () => {
+    let auth;
+    await encaminharAtividadeAoKey({
+      keyUrl: "https://k.test", chave: "suite", app: "x", cabecalhos: cab({}), pessoa: { email: "a@b.com" }, corpo: {},
+      fetch: async (_u, i) => { auth = i.headers.Authorization; return { ok: true, status: 204 }; },
+    });
+    return auth;
+  };
+  assert.equal(await comEnvHistorico("kapp", alteracoes), "Bearer kapp");
+  assert.equal(await comEnvHistorico("kapp", atividade), "Bearer kapp");
+  for (const vazio of [undefined, "", "   "]) {
+    assert.equal(await comEnvHistorico(vazio, alteracoes), "Bearer suite");
+    assert.equal(await comEnvHistorico(vazio, atividade), "Bearer suite");
+  }
 });

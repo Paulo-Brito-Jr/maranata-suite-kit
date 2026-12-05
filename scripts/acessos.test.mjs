@@ -9,6 +9,7 @@ import {
   JANELA_VISITA_MS,
   RETENCAO_DIAS,
   caminhoSeguro,
+  chaveDoHistorico,
   decidirVisita,
   dominioDeOrigem,
   enviarVisitaCentral,
@@ -163,4 +164,53 @@ test("enviarVisitaCentral", async () => {
   assert.equal(visto.init.method, "POST");
   assert.equal(visto.init.headers.Authorization, "Bearer k");
   assert.deepEqual(JSON.parse(visto.init.body), visita);
+});
+
+/** Roda `fn` com MARANATA_HISTORICO_KEY definida (ou removida) e restaura o ambiente. */
+async function comEnvHistorico(valor, fn) {
+  const antes = process.env.MARANATA_HISTORICO_KEY;
+  if (valor === undefined) delete process.env.MARANATA_HISTORICO_KEY;
+  else process.env.MARANATA_HISTORICO_KEY = valor;
+  try {
+    return await fn();
+  } finally {
+    if (antes === undefined) delete process.env.MARANATA_HISTORICO_KEY;
+    else process.env.MARANATA_HISTORICO_KEY = antes;
+  }
+}
+
+test("chaveDoHistorico: usa a env aparada; vazia ou ausente devolve o padrão", async () => {
+  await comEnvHistorico("  kapp  ", () => assert.equal(chaveDoHistorico("suite"), "kapp"));
+  await comEnvHistorico("", () => assert.equal(chaveDoHistorico("suite"), "suite"));
+  await comEnvHistorico("   ", () => assert.equal(chaveDoHistorico("suite"), "suite"));
+  await comEnvHistorico(undefined, () => assert.equal(chaveDoHistorico("suite"), "suite"));
+});
+
+test("chaveDoHistorico: sem process (edge/navegador) devolve o padrão e não lança", () => {
+  const original = globalThis.process;
+  Object.defineProperty(globalThis, "process", { value: undefined, configurable: true, writable: true });
+  try {
+    assert.equal(chaveDoHistorico("suite"), "suite");
+  } finally {
+    Object.defineProperty(globalThis, "process", { value: original, configurable: true, writable: true });
+  }
+});
+
+test("enviarVisitaCentral manda a chave do app quando MARANATA_HISTORICO_KEY existe", async () => {
+  const mandar = async () => {
+    let auth;
+    await enviarVisitaCentral({
+      url: "https://central.test",
+      chave: "suite",
+      visita: { app: "teste", visitaId: "v1" },
+      fetchImpl: async (_u, init) => {
+        auth = init.headers.Authorization;
+        return new Response(null, { status: 204 });
+      },
+    });
+    return auth;
+  };
+  assert.equal(await comEnvHistorico("kapp", mandar), "Bearer kapp");
+  assert.equal(await comEnvHistorico("  ", mandar), "Bearer suite");
+  assert.equal(await comEnvHistorico(undefined, mandar), "Bearer suite");
 });

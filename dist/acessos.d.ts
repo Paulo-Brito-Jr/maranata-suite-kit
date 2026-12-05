@@ -59,9 +59,16 @@ export declare function caminhoSeguro(urlOuCaminho: string): string | null;
 export declare function dominioDeOrigem(referer: string | null, hostAtual: string): string | null;
 /** `lista` é a variável de ambiente com e-mails separados por vírgula. */
 export declare function podeVerAcessos(email: string | null | undefined, lista: string | undefined): boolean;
+/**
+ * Chave com que o app grava histórico no Key: a `MARANATA_HISTORICO_KEY` do app
+ * (aparada), se houver; senão `padrao` (a chave da suíte). Seguro sem `process`
+ * (edge/navegador): devolve `padrao`. Nunca lança.
+ */
+export declare function chaveDoHistorico(padrao: string): string;
 /** Envia a visita ao central. Nunca lança: devolve `false` em qualquer falha. */
 export declare function enviarVisitaCentral(opts: {
     url: string;
+    /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
     chave: string;
     visita: VisitaAcesso;
     fetchImpl?: typeof fetch;
@@ -74,6 +81,7 @@ export declare function enviarVisitaCentral(opts: {
  */
 export declare function encaminharAtividadeAoKey(o: {
     keyUrl: string;
+    /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
     chave: string;
     app: string;
     cabecalhos: Cabecalhos;

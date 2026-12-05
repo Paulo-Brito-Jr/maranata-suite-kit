@@ -5,6 +5,25 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.19.0] — 2026-12-05
+
+### Adicionado
+
+- **`chaveDoHistorico(padrao)` em `./acessos` e `./alteracoes`.** Devolve a
+  `MARANATA_HISTORICO_KEY` do app (aparada), se existir e não for vazia; senão
+  devolve `padrao` (a chave da suíte). Seguro sem `process` (edge/navegador):
+  devolve `padrao`. Nunca lança.
+
+### Alterado
+
+- **Histórico com a chave própria do app.** `enviarVisitaCentral`,
+  `encaminharAtividadeAoKey` e `enviarAlteracoesAoKey` passam a mandar
+  `Authorization: Bearer <MARANATA_HISTORICO_KEY>` quando a env existe. Sem a env
+  (ou só com espaços), nada muda: seguem mandando a chave recebida (a da suíte).
+  Nenhuma função passa a lançar.
+- **Env nova `MARANATA_HISTORICO_KEY`.** Calculada pela Skynet a partir da
+  chave-mãe do Key (uma por app); nunca escrita à mão.
+
 ## [0.18.4] — 2026-12-04
 
 ### Corrigido

@@ -10,7 +10,8 @@
 // o tempo e os seguintes ficam sem nova tentativa e a função devolve `false`.
 // Sem fila persistente.
 import { keyEmPausa } from "./acesso.js";
-import { caminhoSeguro } from "./acessos.js";
+import { caminhoSeguro, chaveDoHistorico } from "./acessos.js";
+export { chaveDoHistorico };
 const SENSIVEL = /senha|password|token|secret|segredo|chave|hash|otp|pin/i;
 const LIMITE_DADOS_BYTES = 8 * 1024;
 const LOTE = 50;
@@ -123,7 +124,7 @@ export async function enviarAlteracoesAoKey(o) {
                     const resp = await f(url, {
                         method: "POST",
                         headers: {
-                            Authorization: `Bearer ${o.chave}`,
+                            Authorization: `Bearer ${chaveDoHistorico(o.chave)}`,
                             "Content-Type": "application/json",
                         },
                         body: JSON.stringify({ app: o.app, alteracoes: alvo[i] }),
