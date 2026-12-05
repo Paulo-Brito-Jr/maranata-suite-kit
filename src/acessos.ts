@@ -176,9 +176,30 @@ export function podeVerAcessos(
     .includes(alvo);
 }
 
+/**
+ * Chave com que o app grava histórico no Key: a `MARANATA_HISTORICO_KEY` do app
+ * (aparada), se houver; senão `padrao` (a chave da suíte). Seguro sem `process`
+ * (edge/navegador): devolve `padrao`. Nunca lança.
+ */
+export function chaveDoHistorico(padrao: string): string {
+  try {
+    const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+      .process;
+    const propria = proc?.env?.["MARANATA_HISTORICO_KEY"];
+    if (typeof propria === "string") {
+      const aparada = propria.trim();
+      if (aparada) return aparada;
+    }
+  } catch {
+    // ambiente sem env legível: cai no padrão
+  }
+  return padrao;
+}
+
 /** Envia a visita ao central. Nunca lança: devolve `false` em qualquer falha. */
 export async function enviarVisitaCentral(opts: {
   url: string;
+  /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
   chave: string;
   visita: VisitaAcesso;
   fetchImpl?: typeof fetch;
@@ -191,7 +212,7 @@ export async function enviarVisitaCentral(opts: {
     const resp = await f(`${opts.url.replace(/\/+$/, "")}/api/acessos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${opts.chave}`,
+        Authorization: `Bearer ${chaveDoHistorico(opts.chave)}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(opts.visita),
@@ -212,6 +233,7 @@ export async function enviarVisitaCentral(opts: {
  */
 export async function encaminharAtividadeAoKey(o: {
   keyUrl: string;
+  /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
   chave: string;
   app: string;
   cabecalhos: Cabecalhos;
@@ -259,7 +281,7 @@ export async function encaminharAtividadeAoKey(o: {
     const resp = await f(`${o.keyUrl.replace(/\/+$/, "")}/api/acessos/atividade`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${o.chave}`,
+        Authorization: `Bearer ${chaveDoHistorico(o.chave)}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),

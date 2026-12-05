@@ -11,7 +11,9 @@
 // Sem fila persistente.
 
 import { keyEmPausa } from "./acesso.js";
-import { caminhoSeguro } from "./acessos.js";
+import { caminhoSeguro, chaveDoHistorico } from "./acessos.js";
+
+export { chaveDoHistorico };
 
 export type AlteracaoEntrada = {
   quando?: string | Date;
@@ -118,6 +120,7 @@ function transitorio(status: number): boolean {
 
 export async function enviarAlteracoesAoKey(o: {
   keyUrl: string;
+  /** A da suíte; se o app tiver MARANATA_HISTORICO_KEY, o kit usa a dele. */
   chave: string;
   app: string;
   alteracoes: AlteracaoEntrada[];
@@ -163,7 +166,7 @@ export async function enviarAlteracoesAoKey(o: {
           const resp = await f(url, {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${o.chave}`,
+              Authorization: `Bearer ${chaveDoHistorico(o.chave)}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({ app: o.app, alteracoes: alvo[i] }),

@@ -192,6 +192,15 @@ import { AppSwitcher } from "@paulo-brito-jr/maranata-suite-kit/app-switcher";
   existem nos apps Apple. O teste `scripts/app-switcher.test.mjs` barra
   regressão disso.
 
+## Histórico: chave própria do app (0.19.0)
+
+`enviarVisitaCentral`, `encaminharAtividadeAoKey` e `enviarAlteracoesAoKey`
+recebem a chave da suíte em `chave`, mas, se o app tiver a env
+`MARANATA_HISTORICO_KEY`, o kit manda essa no `Authorization` (via
+`chaveDoHistorico(padrao)`, exportada por `./acessos` e `./alteracoes`). Env
+vazia ou ausente = comportamento anterior. A chave de cada app é calculada pela
+Skynet a partir da chave-mãe do Key e distribuída ao app; nunca é escrita à mão.
+
 ## Exports
 
 | Subpath | Conteúdo |
