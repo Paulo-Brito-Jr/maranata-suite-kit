@@ -21,9 +21,11 @@ commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 ### Adicionado
 
 - **`./alteracoes` — uma nova tentativa com o Key fora.** `enviarAlteracoesAoKey`
-  reenvia uma única vez os lotes que falharam (rede, timeout, 429 ou 5xx), depois
-  de 1,5 s de espera, e nenhuma se o disjuntor do `keyUrl` estiver aberto ou se
-  passar do orçamento de tempo (`limiteMs`, padrão 25 s). Sem fila persistente.
+  reenvia uma única vez os lotes que falharam (erro de rede antes da resposta, 429
+  ou 5xx), depois de 1,5 s de espera, e nenhuma se o disjuntor do `keyUrl` estiver aberto ou se
+  passar do orçamento de tempo (`limiteMs`, padrão 25 s). Timeout não repete (o
+  Key pode ter gravado e a repetição duplicaria): o lote e os seguintes ficam sem
+  nova tentativa e a função devolve `false`. Sem fila persistente.
 - **`./acesso` — `keyEmPausa(keyUrl, agora?)`** diz se o disjuntor do `keyUrl`
   está aberto.
 

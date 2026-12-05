@@ -2,9 +2,13 @@
 // Nunca lança: `enviarAlteracoesAoKey` devolve `false` em qualquer falha.
 //
 // Com o Key fora, o envio faz UMA nova tentativa dos lotes que falharam (erro
-// de rede, timeout, 429 ou 5xx), depois de uma espera curta (até 2 s), e nenhuma
-// se o disjuntor do `keyUrl` estiver aberto ou se não couber no orçamento de
-// tempo (`limiteMs`, padrão 25 s, para caber no after()). Sem fila persistente.
+// de rede antes da resposta, 429 ou 5xx), depois de uma espera curta (até 2 s), e
+// nenhuma se o disjuntor do `keyUrl` estiver aberto ou se não couber no orçamento
+// de tempo (`limiteMs`, padrão 25 s, para caber no after()). TIMEOUT NÃO repete:
+// o Key grava o lote de uma vez (createMany atômico) e pode ter gravado depois
+// que o kit desistiu, então repetir duplicaria a alteração. O lote que estourou
+// o tempo e os seguintes ficam sem nova tentativa e a função devolve `false`.
+// Sem fila persistente.
 import { keyEmPausa } from "./acesso.js";
 import { caminhoSeguro } from "./acessos.js";
 const SENSIVEL = /senha|password|token|secret|segredo|chave|hash|otp|pin/i;
@@ -74,6 +78,11 @@ const TIMEOUT_ENVIO_MS = 10_000;
 const LIMITE_PADRAO_MS = 25_000;
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Falha que vale uma nova tentativa: 429 e 5xx (rede/timeout vêm como exceção). */
+/** Timeout do `AbortSignal.timeout` (ou abort): o resultado no Key é incerto. */
+function ehTimeout(e) {
+    const nome = e?.name;
+    return nome === "TimeoutError" || nome === "AbortError";
+}
 function transitorio(status) {
     return status === 429 || status >= 500;
 }
@@ -103,6 +112,7 @@ export async function enviarAlteracoesAoKey(o) {
         const enviar = async (alvo) => {
             const falhos = [];
             let definitiva = false;
+            let incerta = false;
             for (let i = 0; i < alvo.length; i++) {
                 const restante = limite - (relogio() - inicio);
                 if (restante <= 0) {
@@ -126,17 +136,23 @@ export async function enviarAlteracoesAoKey(o) {
                             definitiva = true;
                     }
                 }
-                catch {
-                    // rede/timeout: este lote e os seguintes ficam para a nova tentativa
-                    falhos.push(...alvo.slice(i));
+                catch (e) {
+                    if (ehTimeout(e)) {
+                        // resultado incerto: este lote e os seguintes não repetem
+                        incerta = true;
+                    }
+                    else {
+                        // rede antes da resposta: este lote e os seguintes podem repetir
+                        falhos.push(...alvo.slice(i));
+                    }
                     break;
                 }
             }
-            return { falhos, definitiva };
+            return { falhos, definitiva, incerta };
         };
         const primeira = await enviar(lotes);
         if (primeira.falhos.length === 0)
-            return !primeira.definitiva;
+            return !primeira.definitiva && !primeira.incerta;
         if (keyEmPausa(keyUrl, relogio()))
             return false;
         const espera = ESPERA_RETRY_MS;
@@ -145,7 +161,11 @@ export async function enviarAlteracoesAoKey(o) {
             return false;
         await (o.esperar ?? dormir)(espera);
         const segunda = await enviar(primeira.falhos);
-        return segunda.falhos.length === 0 && !primeira.definitiva && !segunda.definitiva;
+        return (segunda.falhos.length === 0 &&
+            !primeira.definitiva &&
+            !primeira.incerta &&
+            !segunda.definitiva &&
+            !segunda.incerta);
     }
     catch {
         return false;

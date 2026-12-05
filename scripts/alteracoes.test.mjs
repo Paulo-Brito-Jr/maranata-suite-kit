@@ -275,3 +275,35 @@ test("retry: só os lotes que falharam são reenviados", async () => {
 test("e-mail/keyUrl que não são texto: enviarAlteracoesAoKey devolve false sem lançar", async () => {
   assert.equal(await enviarAlteracoesAoKey({ ...baseR, keyUrl: null, fetch: async () => ({ ok: true }) }), false);
 });
+
+test("retry: timeout no envio NÃO repete (o Key pode ter gravado) e devolve false", async () => {
+  limparCacheConferencia();
+  for (const erro of [new DOMException("tempo", "TimeoutError"), new DOMException("abortado", "AbortError")]) {
+    let n = 0;
+    const esperas = [];
+    const ok = await enviarAlteracoesAoKey({
+      ...baseR,
+      fetch: async () => { n++; throw erro; },
+      esperar: async (ms) => { esperas.push(ms); },
+    });
+    assert.equal(ok, false);
+    assert.equal(n, 1);
+    assert.equal(esperas.length, 0);
+  }
+});
+
+test("retry: lote que estoura o tempo e os seguintes ficam sem nova tentativa; falha anterior ainda repete", async () => {
+  limparCacheConferencia();
+  const alteracoes = Array.from({ length: 150 }, (_, i) => ({ acao: "a", entidade: "e", entidadeId: String(i) }));
+  const vistos = [];
+  const f = async (_u, init) => {
+    const primeiro = JSON.parse(init.body).alteracoes[0].entidadeId;
+    vistos.push(primeiro);
+    if (primeiro === "0" && vistos.filter((v) => v === "0").length === 1) return { ok: false, status: 503 };
+    if (primeiro === "50") throw new DOMException("tempo", "TimeoutError");
+    return { ok: true, status: 204 };
+  };
+  const ok = await enviarAlteracoesAoKey({ ...baseR, alteracoes, fetch: f, esperar: async () => {} });
+  assert.equal(ok, false);
+  assert.deepEqual(vistos, ["0", "50", "0"]); // o lote 100 nunca vai; o 50 não repete; o 0 repete
+});
