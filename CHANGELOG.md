@@ -5,6 +5,31 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.20.0] — 2026-12-07
+
+### Adicionado
+
+- **`./acessos-cliente` — captura de cliques (opcional, desligada por padrão).**
+  `iniciarRegistroAtividade({ cliques: true })` registra o clique em `button`,
+  `a[href]`, `[role=button|tab|menuitem]`, `summary` e `[data-registro]`.
+  - Rótulo, nesta ordem: `data-registro`, `aria-label`, texto visível (espaços
+    repetidos viram um, corte em 60 caracteres), caminho do `href` sem parâmetros.
+  - Nunca captura `input`, `textarea`, `select`, `[contenteditable]`, nem nada
+    dentro de `[data-registro-off]`.
+  - Cada clique leva tipo (`botao`, `link`, `aba`, `menu`), tela (sem query) e hora.
+  - Fila de até 200 cliques (ficam os mais novos), enviada no aviso de atividade
+    no campo novo `cliques` de `CorpoAtividade`. Sem `cliques: true` o corpo é
+    idêntico ao da 0.19.
+- **`urlBeacon` / `sendBeacon`.** Ao ocultar a aba, a fila (cliques e páginas
+  pendentes) sai por `navigator.sendBeacon` para a rota do próprio app, sem
+  esperar os 5 min. Sem `urlBeacon`, ou se o beacon recusar, cai no `enviar`.
+- **`./acessos` — contrato dos cliques.** `TIPOS_CLIQUE`, `TipoClique`,
+  `CliqueRegistrado`, `MAX_CLIQUES_AVISO` (200), `MAX_ROTULO_CLIQUE` (60),
+  `RETENCAO_CLIQUES_DIAS` (180) e `normalizarCliques(entrada)`, que descarta item
+  inválido sem lançar.
+- **`encaminharAtividadeAoKey` aceita `corpo.cliques`.** Normaliza e manda ao Key
+  só quando houver itens; sem eles o payload é o mesmo de antes.
+
 ## [0.19.0] — 2026-12-05
 
 ### Adicionado

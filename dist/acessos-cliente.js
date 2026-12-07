@@ -5,7 +5,7 @@
 // (interação, navegação, volta à aba) renova o aviso. Acumula as páginas
 // visitadas desde o último envio. Roda no navegador, mas não quebra sem
 // `navigator`/`screen`/`Intl` (SSR): lê tudo com proteção e devolve `null`.
-import { INTERVALO_AVISO_MS, caminhoSeguro } from "./acessos.js";
+import { INTERVALO_AVISO_MS, MAX_CLIQUES_AVISO, MAX_ROTULO_CLIQUE, caminhoSeguro, } from "./acessos.js";
 function lerIdioma() {
     try {
         const v = globalThis.navigator?.language;
@@ -33,12 +33,92 @@ function lerTela() {
         return null;
     }
 }
-export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, enviar, agora = Date.now, }) {
+// Elementos que contam como clique. Só rótulo de interface é guardado.
+const ALVOS_CLIQUE = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], summary, [data-registro]';
+// Nunca capturados, nem o que estiver dentro deles.
+const PROIBIDOS_CLIQUE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-registro-off]';
+function limparRotulo(v) {
+    return typeof v === "string"
+        ? v.replace(/\s+/g, " ").trim().slice(0, MAX_ROTULO_CLIQUE)
+        : "";
+}
+function tipoDoClique(el) {
+    const papel = el.getAttribute?.("role");
+    if (papel === "tab")
+        return "aba";
+    if (papel === "menuitem")
+        return "menu";
+    if (papel === "button")
+        return "botao";
+    const tag = (el.tagName ?? "").toLowerCase();
+    if (tag === "a")
+        return "link";
+    return "botao";
+}
+function rotuloDoClique(el) {
+    const registro = limparRotulo(el.getAttribute?.("data-registro"));
+    if (registro)
+        return registro;
+    const aria = limparRotulo(el.getAttribute?.("aria-label"));
+    if (aria)
+        return aria;
+    const texto = limparRotulo(el.innerText ?? el.textContent);
+    if (texto)
+        return texto;
+    const href = el.getAttribute?.("href");
+    const caminho = typeof href === "string" ? caminhoSeguro(href) : null;
+    return caminho ? limparRotulo(caminho) : "";
+}
+function lerSendBeacon(url, dados) {
+    const nav = globalThis.navigator;
+    return typeof nav?.sendBeacon === "function" ? nav.sendBeacon(url, dados) : false;
+}
+export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, enviar, agora = Date.now, cliques: registrarCliques = false, urlBeacon, sendBeacon = lerSendBeacon, }) {
     let ultimaTentativa;
     let pendente = false;
     let parado = false;
     let paginas = [];
     let ultimaPagina;
+    let fila = [];
+    function montarCorpo() {
+        const corpo = {
+            caminho: caminhoSeguro(caminhoAtual()),
+            paginas,
+            idioma: lerIdioma(),
+            fuso: lerFuso(),
+            tela: lerTela(),
+        };
+        paginas = [];
+        if (registrarCliques && fila.length > 0) {
+            corpo.cliques = fila;
+            fila = [];
+        }
+        return corpo;
+    }
+    function aoClicar(evento) {
+        if (parado)
+            return;
+        try {
+            const alvo = evento.target;
+            if (!alvo || typeof alvo.closest !== "function")
+                return;
+            if (alvo.closest(PROIBIDOS_CLIQUE))
+                return;
+            const el = alvo.closest(ALVOS_CLIQUE);
+            if (!el)
+                return;
+            const rotulo = rotuloDoClique(el);
+            const tela = caminhoSeguro(caminhoAtual());
+            if (!rotulo || !tela)
+                return;
+            fila.push({ rotulo, tipo: tipoDoClique(el), tela, em: new Date(agora()).toISOString() });
+            if (fila.length > MAX_CLIQUES_AVISO)
+                fila = fila.slice(-MAX_CLIQUES_AVISO);
+        }
+        catch {
+            // clique nunca quebra a página
+        }
+    }
     function atividade() {
         if (parado || documento.visibilityState !== "visible" || pendente)
             return;
@@ -55,15 +135,7 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
                 ultimaTentativa = undefined;
                 return;
             }
-            const corpo = {
-                caminho: caminhoSeguro(caminhoAtual()),
-                paginas,
-                idioma: lerIdioma(),
-                fuso: lerFuso(),
-                tela: lerTela(),
-            };
-            paginas = [];
-            return enviar(corpo);
+            return enviar(montarCorpo());
         })
             .catch(() => { })
             .finally(() => {
@@ -73,17 +145,20 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
     // Ao sair da página (pagehide, ou aba que fica oculta) as páginas ainda
     // pendentes seguem já, sem esperar o intervalo; sem página pendente nada muda.
     function aoSair() {
-        if (parado || paginas.length === 0)
+        if (parado || (paginas.length === 0 && !(registrarCliques && fila.length > 0)))
             return;
         ultimaTentativa = agora();
-        const corpo = {
-            caminho: caminhoSeguro(caminhoAtual()),
-            paginas,
-            idioma: lerIdioma(),
-            fuso: lerFuso(),
-            tela: lerTela(),
-        };
-        paginas = [];
+        const corpo = montarCorpo();
+        try {
+            if (urlBeacon && typeof sendBeacon === "function") {
+                const blob = new Blob([JSON.stringify(corpo)], { type: "application/json" });
+                if (sendBeacon(urlBeacon, blob))
+                    return;
+            }
+        }
+        catch {
+            // beacon indisponível ou recusado: cai no envio normal
+        }
         try {
             void Promise.resolve(enviar(corpo)).catch(() => { });
         }
@@ -115,6 +190,8 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
     for (const evento of eventosJanela)
         janela.addEventListener(evento, atividade);
     documento.addEventListener("visibilitychange", aoOcultar, { passive: true, capture: true });
+    if (registrarCliques)
+        documento.addEventListener("click", aoClicar, { passive: true, capture: true });
     janela.addEventListener("pagehide", aoSair);
     atividade();
     return {
@@ -126,6 +203,8 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
             for (const evento of eventosJanela)
                 janela.removeEventListener(evento, atividade);
             documento.removeEventListener("visibilitychange", aoOcultar, true);
+            if (registrarCliques)
+                documento.removeEventListener("click", aoClicar, true);
             janela.removeEventListener("pagehide", aoSair);
         },
     };
