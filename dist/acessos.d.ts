@@ -4,6 +4,24 @@ export declare const JANELA_VISITA_MS: number;
 export declare const INTERVALO_AVISO_MS: number;
 /** Por quantos dias o central guarda as visitas. */
 export declare const RETENCAO_DIAS = 365;
+/** Por quantos dias o central guarda os cliques (visitas seguem com RETENCAO_DIAS). */
+export declare const RETENCAO_CLIQUES_DIAS = 180;
+/** Tipos de clique aceitos no corpo e no central. */
+export declare const TIPOS_CLIQUE: readonly ["botao", "link", "aba", "menu"];
+export type TipoClique = (typeof TIPOS_CLIQUE)[number];
+/** Máximo de cliques em um aviso (a fila do navegador também é de 200). */
+export declare const MAX_CLIQUES_AVISO = 200;
+/** Tamanho máximo do rótulo de um clique. */
+export declare const MAX_ROTULO_CLIQUE = 60;
+/** Um clique em botão, link, aba ou item de menu: rótulo de interface, nunca conteúdo digitado. */
+export type CliqueRegistrado = {
+    rotulo: string;
+    tipo: TipoClique;
+    /** Caminho da tela (sem query nem hash). */
+    tela: string;
+    /** Instante do clique, ISO 8601. */
+    em: string;
+};
 export type PaginaVisita = {
     caminho: string;
     /** Instante da visita à página, ISO 8601. */
@@ -33,6 +51,8 @@ export type VisitaAcesso = {
     primeiraPagina: string | null;
     origemExterna: string | null;
     paginas: PaginaVisita[];
+    /** Cliques desta visita (opcional; só os novos desde o último envio). */
+    cliques?: CliqueRegistrado[];
     origem: "registro" | "estimado";
 };
 type Cabecalhos = {
@@ -55,6 +75,12 @@ export declare function ipDaRequisicao(h: Cabecalhos): string | null;
  * `null` para `/api/*` e para entrada que não é caminho nem URL válida.
  */
 export declare function caminhoSeguro(urlOuCaminho: string): string | null;
+/**
+ * Valida e normaliza a lista de cliques de um aviso. Item inválido (tipo fora
+ * da lista, rótulo vazio, tela sem caminho seguro, hora ilegível) é descartado
+ * sem derrubar o resto. Fica com os MAX_CLIQUES_AVISO mais recentes. Nunca lança.
+ */
+export declare function normalizarCliques(entrada: unknown): CliqueRegistrado[];
 /** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
 export declare function dominioDeOrigem(referer: string | null, hostAtual: string): string | null;
 /** `lista` é a variável de ambiente com e-mails separados por vírgula. */
@@ -97,6 +123,8 @@ export declare function encaminharAtividadeAoKey(o: {
             caminho: string;
             em: string;
         }[];
+        /** Cliques do navegador (só rótulo de interface); normalizados aqui. */
+        cliques?: unknown;
         tela?: string | null;
         fuso?: string | null;
         idioma?: string | null;

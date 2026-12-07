@@ -10,6 +10,14 @@ export const JANELA_VISITA_MS = 30 * 60 * 1000;
 export const INTERVALO_AVISO_MS = 5 * 60 * 1000;
 /** Por quantos dias o central guarda as visitas. */
 export const RETENCAO_DIAS = 365;
+/** Por quantos dias o central guarda os cliques (visitas seguem com RETENCAO_DIAS). */
+export const RETENCAO_CLIQUES_DIAS = 180;
+/** Tipos de clique aceitos no corpo e no central. */
+export const TIPOS_CLIQUE = ["botao", "link", "aba", "menu"];
+/** Máximo de cliques em um aviso (a fila do navegador também é de 200). */
+export const MAX_CLIQUES_AVISO = 200;
+/** Tamanho máximo do rótulo de um clique. */
+export const MAX_ROTULO_CLIQUE = 60;
 /** Estende a visita aberta se a última atividade foi há menos de 30 min. */
 export function decidirVisita(ultimaAtividade, agora) {
     if (!ultimaAtividade)
@@ -109,6 +117,36 @@ export function caminhoSeguro(urlOuCaminho) {
         return null;
     return caminho;
 }
+/**
+ * Valida e normaliza a lista de cliques de um aviso. Item inválido (tipo fora
+ * da lista, rótulo vazio, tela sem caminho seguro, hora ilegível) é descartado
+ * sem derrubar o resto. Fica com os MAX_CLIQUES_AVISO mais recentes. Nunca lança.
+ */
+export function normalizarCliques(entrada) {
+    if (!Array.isArray(entrada))
+        return [];
+    const saida = [];
+    for (const item of entrada) {
+        if (!item || typeof item !== "object")
+            continue;
+        const c = item;
+        if (typeof c.rotulo !== "string" || typeof c.tipo !== "string")
+            continue;
+        if (!TIPOS_CLIQUE.includes(c.tipo))
+            continue;
+        const rotulo = c.rotulo.replace(/\s+/g, " ").trim().slice(0, MAX_ROTULO_CLIQUE);
+        if (!rotulo)
+            continue;
+        const tela = typeof c.tela === "string" ? caminhoSeguro(c.tela) : null;
+        if (!tela)
+            continue;
+        const em = typeof c.em === "string" ? new Date(c.em) : null;
+        if (!em || Number.isNaN(em.getTime()))
+            continue;
+        saida.push({ rotulo, tipo: c.tipo, tela: tela.slice(0, 500), em: em.toISOString() });
+    }
+    return saida.slice(-MAX_CLIQUES_AVISO);
+}
 /** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
 export function dominioDeOrigem(referer, hostAtual) {
     if (!referer)
@@ -200,6 +238,7 @@ export async function encaminharAtividadeAoKey(o) {
                 break;
         }
         const nome = o.pessoa.nome ?? null;
+        const cliques = normalizarCliques(o.corpo.cliques);
         const payload = {
             app: o.app,
             email: o.pessoa.email.trim().toLowerCase().slice(0, 254),
@@ -208,6 +247,7 @@ export async function encaminharAtividadeAoKey(o) {
             metodo: o.corpo.metodo?.slice(0, 40) ?? null,
             caminho: o.corpo.caminho ? caminhoSeguro(o.corpo.caminho) : null,
             paginas,
+            ...(cliques.length > 0 ? { cliques } : {}),
             tela: o.corpo.tela?.slice(0, 20) ?? null,
             fuso: o.corpo.fuso?.slice(0, 60) ?? null,
             idioma: o.corpo.idioma?.slice(0, 20) ?? null,

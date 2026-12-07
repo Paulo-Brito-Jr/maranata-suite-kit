@@ -192,6 +192,30 @@ import { AppSwitcher } from "@paulo-brito-jr/maranata-suite-kit/app-switcher";
   existem nos apps Apple. O teste `scripts/app-switcher.test.mjs` barra
   regressão disso.
 
+## Cliques no registro de acessos (0.20.0)
+
+Opcional e desligado por padrão. Só para app em que toda pessoa logada é da
+equipe (nunca em app público, formulário aberto, Kids ou Teen):
+
+```ts
+iniciarRegistroAtividade({
+  documento: document,
+  janela: window,
+  caminhoAtual: () => pathname,
+  enviar,
+  cliques: true,
+  urlBeacon: "/api/acessos/atividade", // rota do próprio app; saída ao ocultar a aba
+});
+```
+
+- Guarda só rótulo de interface: `data-registro`, `aria-label`, texto visível
+  (60 caracteres) ou o caminho do `href`, mais o tipo, a tela e a hora.
+- Nunca captura `input`, `textarea`, `select`, `[contenteditable]` nem o que está
+  dentro de `[data-registro-off]`. Marque com `data-registro-off` as áreas com
+  dado pessoal (ex.: listas de pessoas).
+- O servidor do app repassa `corpo.cliques` ao `encaminharAtividadeAoKey`, que
+  normaliza (`normalizarCliques`) antes de enviar.
+
 ## Histórico: chave própria do app (0.19.0)
 
 `enviarVisitaCentral`, `encaminharAtividadeAoKey` e `enviarAlteracoesAoKey`
