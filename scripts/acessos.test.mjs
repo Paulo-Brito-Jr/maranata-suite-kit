@@ -15,6 +15,12 @@ import {
   enviarVisitaCentral,
   ipDaRequisicao,
   localDaVercel,
+  MAX_CLIQUES_AVISO,
+  MAX_ROTULO_CLIQUE,
+  RETENCAO_CLIQUES_DIAS,
+  TIPOS_CLIQUE,
+  encaminharAtividadeAoKey,
+  normalizarCliques,
   podeVerAcessos,
   resumirAparelho,
 } from "@paulo-brito-jr/maranata-suite-kit/acessos";
@@ -213,4 +219,78 @@ test("enviarVisitaCentral manda a chave do app quando MARANATA_HISTORICO_KEY exi
   assert.equal(await comEnvHistorico("kapp", mandar), "Bearer kapp");
   assert.equal(await comEnvHistorico("  ", mandar), "Bearer suite");
   assert.equal(await comEnvHistorico(undefined, mandar), "Bearer suite");
+});
+
+test("cliques: constantes do contrato", () => {
+  assert.deepEqual([...TIPOS_CLIQUE], ["botao", "link", "aba", "menu"]);
+  assert.equal(MAX_CLIQUES_AVISO, 200);
+  assert.equal(MAX_ROTULO_CLIQUE, 60);
+  assert.equal(RETENCAO_CLIQUES_DIAS, 180);
+});
+
+test("normalizarCliques: só array; descarta tipo, rótulo, tela e hora inválidos", () => {
+  assert.deepEqual(normalizarCliques(undefined), []);
+  assert.deepEqual(normalizarCliques("x"), []);
+  assert.deepEqual(normalizarCliques({}), []);
+  const ok = { rotulo: "Salvar", tipo: "botao", tela: "/pastores?x=1", em: "2026-12-07T12:00:00Z" };
+  const saida = normalizarCliques([
+    ok,
+    null,
+    "texto",
+    { ...ok, tipo: "input" },
+    { ...ok, rotulo: "   " },
+    { ...ok, rotulo: 5 },
+    { ...ok, tela: "/api/x" },
+    { ...ok, tela: "" },
+    { ...ok, em: "ontem" },
+  ]);
+  assert.deepEqual(saida, [
+    { rotulo: "Salvar", tipo: "botao", tela: "/pastores", em: "2026-12-07T12:00:00.000Z" },
+  ]);
+});
+
+test("normalizarCliques: rótulo cortado em 60, espaços colapsados, máximo de 200 (os mais novos)", () => {
+  const longo = normalizarCliques([
+    { rotulo: "  a   b\n c " + "x".repeat(100), tipo: "link", tela: "/", em: "2026-12-07T12:00:00Z" },
+  ]);
+  assert.equal(longo[0].rotulo.length, 60);
+  assert.ok(longo[0].rotulo.startsWith("a b c xxx"));
+  const muitos = Array.from({ length: 250 }, (_, i) => ({
+    rotulo: `c${i}`, tipo: "aba", tela: "/", em: "2026-12-07T12:00:00Z",
+  }));
+  const r = normalizarCliques(muitos);
+  assert.equal(r.length, 200);
+  assert.equal(r[0].rotulo, "c50");
+  assert.equal(r[199].rotulo, "c249");
+});
+
+test("encaminharAtividadeAoKey: manda cliques normalizados só quando existem", async () => {
+  const chamar = async (corpo) => {
+    let payload;
+    await encaminharAtividadeAoKey({
+      keyUrl: "https://key.test",
+      chave: "k",
+      app: "rodizio",
+      cabecalhos: cab({}),
+      pessoa: { email: "a@x.org" },
+      corpo,
+      fetch: async (_u, init) => {
+        payload = JSON.parse(init.body);
+        return new Response(null, { status: 204 });
+      },
+    });
+    return payload;
+  };
+  const com = await chamar({
+    cliques: [
+      { rotulo: "Salvar", tipo: "botao", tela: "/a", em: "2026-12-07T12:00:00Z" },
+      { rotulo: "x", tipo: "xx", tela: "/a", em: "2026-12-07T12:00:00Z" },
+    ],
+  });
+  assert.equal(com.cliques.length, 1);
+  assert.equal(com.cliques[0].rotulo, "Salvar");
+  const sem = await chamar({ paginas: [] });
+  assert.ok(!("cliques" in sem));
+  const vazio = await chamar({ cliques: [] });
+  assert.ok(!("cliques" in vazio));
 });
