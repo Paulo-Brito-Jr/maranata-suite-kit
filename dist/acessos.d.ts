@@ -51,6 +51,8 @@ export type VisitaAcesso = {
     primeiraPagina: string | null;
     origemExterna: string | null;
     paginas: PaginaVisita[];
+    /** Cliques desta visita (opcional; só os novos desde o último envio). */
+    cliques?: CliqueRegistrado[];
     origem: "registro" | "estimado";
 };
 type Cabecalhos = {

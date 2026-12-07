@@ -27,6 +27,8 @@ commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
   `CliqueRegistrado`, `MAX_CLIQUES_AVISO` (200), `MAX_ROTULO_CLIQUE` (60),
   `RETENCAO_CLIQUES_DIAS` (180) e `normalizarCliques(entrada)`, que descarta item
   inválido sem lançar.
+- **`VisitaAcesso.cliques` (opcional).** `enviarVisitaCentral` leva os cliques da visita
+  inteira ao Key quando o app os informa; sem eles o corpo é o mesmo de antes.
 - **`encaminharAtividadeAoKey` aceita `corpo.cliques`.** Normaliza e manda ao Key
   só quando houver itens; sem eles o payload é o mesmo de antes.
 

@@ -294,3 +294,22 @@ test("encaminharAtividadeAoKey: manda cliques normalizados só quando existem", 
   const vazio = await chamar({ cliques: [] });
   assert.ok(!("cliques" in vazio));
 });
+
+test("enviarVisitaCentral: a visita com cliques segue inteira no corpo; sem cliques não ganha o campo", async () => {
+  const mandar = async (visita) => {
+    let corpo;
+    await enviarVisitaCentral({
+      url: "https://central.test",
+      chave: "suite",
+      visita,
+      fetchImpl: async (_u, init) => {
+        corpo = JSON.parse(init.body);
+        return new Response(null, { status: 204 });
+      },
+    });
+    return corpo;
+  };
+  const clique = { rotulo: "Salvar", tipo: "botao", tela: "/a", em: "2026-12-07T12:00:00.000Z" };
+  assert.deepEqual((await mandar({ app: "t", visitaId: "v", cliques: [clique] })).cliques, [clique]);
+  assert.ok(!("cliques" in (await mandar({ app: "t", visitaId: "v" }))));
+});
