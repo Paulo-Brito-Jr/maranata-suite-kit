@@ -4,3 +4,8 @@
 # `pnpm install --frozen-lockfile` do CI quebrou com
 # ERR_PNPM_LOCKFILE_CONFIG_MISMATCH (PR #24).
 autoInstallPeers: false
+
+# Idade mínima de 7 dias (em minutos) para instalar versão publicada no npm.
+# No pnpm 10 vale quando ele resolve versões (lock mensal do Renovate, pnpm add/update);
+# o --frozen-lockfile não reconfere. No pnpm 11 passa a reconferir o lock inteiro.
+minimumReleaseAge: 10080
