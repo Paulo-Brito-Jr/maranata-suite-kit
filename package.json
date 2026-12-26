@@ -100,6 +100,7 @@
       "default": "./dist/alteracoes.js"
     }
   },
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",

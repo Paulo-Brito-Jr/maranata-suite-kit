@@ -247,6 +247,9 @@ Sem export de `.` (raiz) — igual ao `brito-ai-kit`, só subpaths.
 
 ## Scripts
 
+Para desenvolver neste repositório: Node 22.13 ou mais novo, exigência do pnpm 11. Quem só consome
+o pacote segue em Node 18, 20 ou 22.
+
 ```bash
 pnpm install      # devDependencies: typescript + @types/react (zero runtime deps)
 pnpm build        # tsc -p tsconfig.build.json → dist/ (js + .d.ts, commitado)
@@ -356,8 +359,8 @@ ao adapter e à rota do consumidor.
   subpaths são TypeScript puro, sem JSX).
 - **Runtime:** nenhuma. `./membership` usa `fetch`/`AbortSignal.timeout`
   nativos do runtime (Node 18+ / Edge / browser).
-- **Dev:** só `typescript` + `@types/react` (`.npmrc` fixa
-  `auto-install-peers=false` de propósito, pra não deixar o pnpm puxar
+- **Dev:** só `typescript` + `@types/react` (`pnpm-workspace.yaml` fixa
+  `autoInstallPeers: false` de propósito, pra não deixar o pnpm puxar
   `react` de verdade pro `node_modules` local — o pacote compila com
   `@types/react` sozinho, que já embute `jsx-runtime.d.ts`).
 
