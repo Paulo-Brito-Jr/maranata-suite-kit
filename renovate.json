@@ -90,6 +90,18 @@
       ]
     },
     {
+      "description": "PR que troca um pacote por outro nasce segurado, para conferir a data de publicação",
+      "matchUpdateTypes": [
+        "replacement"
+      ],
+      "addLabels": [
+        "segurar"
+      ],
+      "prBodyNotes": [
+        "TROCA DE PACOTE: o Renovate não confere a idade neste tipo de atualização. Antes de mesclar, confira quem publica o pacote novo e a data de publicação da versão (7 dias no mínimo) e só então tire o rótulo `segurar`."
+      ]
+    },
+    {
       "description": "typescript: fica abaixo da 7 até a migração planejada",
       "matchPackageNames": [
         "typescript"
