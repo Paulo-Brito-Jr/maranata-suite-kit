@@ -6,6 +6,10 @@
 autoInstallPeers: false
 
 # Idade mínima de 7 dias (em minutos) para instalar versão publicada no npm.
-# No pnpm 10 vale quando ele resolve versões (lock mensal do Renovate, pnpm add/update);
-# o --frozen-lockfile não reconfere. No pnpm 11 passa a reconferir o lock inteiro.
+# O pnpm 11 confere o lock inteiro a cada instalação, inclusive a congelada. Correção urgente com
+# menos de 7 dias: pôr o pacote em minimumReleaseAgeExclude.
 minimumReleaseAge: 10080
+
+# O padrão do pnpm 11 é instalar sozinho antes de um `pnpm run` quando acha o node_modules velho. Numa cópia
+# de trabalho com node_modules por atalho, isso troca os pacotes da pasta do dono. Aqui comando não instala nada.
+verifyDepsBeforeRun: false
