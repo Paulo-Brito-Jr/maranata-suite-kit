@@ -27,7 +27,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
+      # O pnpm 11 pede Node 22.13 ou mais novo, e a matriz também testa em 18 e 20: assim ele traz o próprio Node.
       - uses: pnpm/action-setup@v6.1.1
+        with:
+          standalone: true
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
