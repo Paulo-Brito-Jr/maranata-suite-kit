@@ -1,10 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "CÓPIA INLINE do preset da frota (github>Paulo-Brito-Jr/skynet//renovate-presets/frota), copiada em 11/11/2026. Este repo é PÚBLICO e o skynet é privado: o Renovate hospedado da Mend não lê preset de repo privado para repo público (404 no frota.json, issue #33, jobs com result config-validation). Por isso não há 'extends' para o skynet aqui.",
-    "Ao mudar o preset no skynet, repetir a mudança aqui. A menção a renovate-presets/frota acima também faz o scripts/frota-renovate-onboard.sh deixar este arquivo como está.",
-    "Um bot só: o Renovate abre os PRs de versão; o Dependabot do repo fica só com security updates (open-pull-requests-limit: 0).",
-    "Cooldown 7 dias (14 nos majors), versões pinadas, minor+patch de TODAS as dependências num PR por semana (segunda), majors um PR por pacote, GitHub Actions num PR, lock file maintenance mensal, interpretador (.python-version) fora, sem automerge: quem mergeia é a varredura (scripts/skynet-pr-varredura.sh / scripts/frota-prs-varredura.sh) com os checks verdes."
+    "Cópia do preset da frota (renovate-presets/frota), alinhada em 26/12/2026. Este repositório é público, e o Renovate não lê preset de repositório privado a partir daqui; por isso não há 'extends' para ele.",
+    "Ao mudar o preset, repetir a mudança aqui: as regras são as mesmas, só os textos mudam.",
+    "O Dependabot deste repositório fica só com correção de segurança (open-pull-requests-limit: 0)."
   ],
   "extends": [
     "config:recommended",
@@ -20,15 +19,22 @@
   "rangeStrategy": "pin",
   "automerge": false,
   "rebaseWhen": "conflicted",
+  "cloneSubmodules": true,
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
       "before 6am on the first day of the month"
     ]
   },
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": "0 days",
+    "labels": [
+      "security"
+    ]
+  },
   "packageRules": [
     {
-      "description": "minor+patch de todas as dependências (prod e dev) num PR só por semana: um preparo de lock, não dez",
+      "description": "minor e patch de todas as dependências num PR só por semana",
       "matchUpdateTypes": [
         "minor",
         "patch"
@@ -36,42 +42,130 @@
       "groupName": "deps (patch/minor)"
     },
     {
-      "description": "majors: um PR por pacote, cooldown 14 d (estatuto supply-chain: 7 d mínimo; major = mais cautela) e aviso de revisão",
+      "description": "versão principal: um PR por pacote, 14 dias de carência, e só depois de aprovada no painel do Renovate",
       "matchUpdateTypes": [
         "major"
       ],
       "minimumReleaseAge": "14 days",
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "segurar",
+        "versao-principal"
+      ],
       "prBodyNotes": [
-        "MAJOR: pode quebrar tipos ou API. Verify vermelho = corrigir o código no MESMO PR (ou fechar como superado); nunca mergear vermelho."
+        "MAJOR: pode quebrar tipos ou API. Este PR nasce com o rótulo `segurar` e espera a aprovação de quem mantém o projeto. Verificação vermelha: corrigir no mesmo PR ou fechar; nunca mesclar vermelho."
       ]
     },
     {
-      "description": "GitHub Actions num PR só; não mexem no lock",
+      "description": "GitHub Actions num PR só",
       "matchManagers": [
         "github-actions"
       ],
       "groupName": "github actions"
     },
     {
-      "description": "Interpretador não é dependência de app: .python-version (manager pyenv) fica fora. Pin exato do CPython quebrou o python-worker na frota a cada patch (02/09/2026, tsk_vee9LtW8vJ)",
+      "description": "interpretador (.python-version) não é dependência do projeto",
       "matchManagers": [
         "pyenv"
       ],
       "enabled": false
     },
     {
-      "description": "Lock file maintenance não tem releaseTimestamp: com o minimumReleaseAge global o check renovate/stability-days ficava pendente para sempre (skynet PR #616). O cooldown do lock é imposto pelo gerador (pnpm minimumReleaseAge / uv exclude-newer)",
+      "description": "manutenção do lock sem conferência de idade própria: ela não traz data de publicação",
       "matchUpdateTypes": [
         "lockFileMaintenance"
       ],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "PR que fixa versão nasce segurado, para conferir a data de publicação",
+      "matchUpdateTypes": [
+        "pin"
+      ],
+      "addLabels": [
+        "segurar"
+      ],
+      "prBodyNotes": [
+        "PIN: o Renovate não confere a idade neste tipo de atualização. Antes de mesclar, confira a data de publicação de cada versão que muda (7 dias no mínimo) e só então tire o rótulo `segurar`."
+      ]
+    },
+    {
+      "description": "typescript: fica abaixo da 7 até a migração planejada",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "matchCurrentVersion": "!/^[^\\d<]*([7-9]|\\d{2,})\\b/",
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "eslint: fica abaixo da 10 até a migração planejada",
+      "matchPackageNames": [
+        "eslint"
+      ],
+      "matchCurrentVersion": "!/^[^\\d<]*\\d{2,}\\b/",
+      "allowedVersions": "<10"
+    },
+    {
+      "description": "pnpm: fica abaixo da 12 até a migração planejada",
+      "matchPackageNames": [
+        "pnpm"
+      ],
+      "matchCurrentVersion": "!/^[^\\d<]*(1[2-9]|[2-9]\\d|\\d{3,})\\b/",
+      "allowedVersions": "<12"
+    },
+    {
+      "description": "prisma: fica abaixo da 7 até a migração planejada",
+      "matchPackageNames": [
+        "prisma",
+        "@prisma/client",
+        "@prisma/**"
+      ],
+      "matchCurrentVersion": "!/^[^\\d<]*([7-9]|\\d{2,})\\b/",
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "versão principal do Node vem em migração planejada",
+      "matchDepNames": [
+        "node",
+        "docker.io/node",
+        "docker.io/library/node",
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "eslint-config-next: fica abaixo da 16 até a migração planejada",
+      "matchPackageNames": [
+        "eslint-config-next"
+      ],
+      "matchCurrentVersion": "!/^[^\\d<]*(1[6-9]|[2-9]\\d|\\d{3,})\\b/",
+      "allowedVersions": "<16"
+    },
+    {
+      "description": "faixa de engines não é dependência a fixar",
+      "matchDepTypes": [
+        "engines"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "o limite de PRs abertos vale só para versão principal",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest",
+        "lockFileMaintenance",
+        "lockfileUpdate",
+        "rollback",
+        "bump",
+        "replacement"
+      ],
+      "prConcurrentLimit": 0
     }
-  ],
-  "vulnerabilityAlerts": {
-    "description": "CVE confirmada = exceção ao cooldown (estatuto), mas ainda via PR, nunca automerge",
-    "minimumReleaseAge": "0 days",
-    "labels": [
-      "security"
-    ]
-  }
+  ]
 }
