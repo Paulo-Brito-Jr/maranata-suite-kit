@@ -247,6 +247,9 @@ Sem export de `.` (raiz) — igual ao `brito-ai-kit`, só subpaths.
 
 ## Scripts
 
+Para desenvolver neste repositório: Node 22.13 ou mais novo, exigência do pnpm 11. Quem só consome
+o pacote segue em Node 18, 20 ou 22.
+
 ```bash
 pnpm install      # devDependencies: typescript + @types/react (zero runtime deps)
 pnpm build        # tsc -p tsconfig.build.json → dist/ (js + .d.ts, commitado)
