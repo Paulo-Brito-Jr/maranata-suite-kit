@@ -18,6 +18,8 @@ export const TIPOS_CLIQUE = ["botao", "link", "aba", "menu"];
 export const MAX_CLIQUES_AVISO = 200;
 /** Tamanho máximo do rótulo de um clique. */
 export const MAX_ROTULO_CLIQUE = 60;
+/** Tamanho máximo do papel em `agindoComo`. */
+export const MAX_PAPEL_AGINDO_COMO = 40;
 /** Estende a visita aberta se a última atividade foi há menos de 30 min. */
 export function decidirVisita(ultimaAtividade, agora) {
     if (!ultimaAtividade)
@@ -147,6 +149,27 @@ export function normalizarCliques(entrada) {
     }
     return saida.slice(-MAX_CLIQUES_AVISO);
 }
+/**
+ * Deixa passar só o rótulo de um papel ("PASTOR", "Líder de célula"). Devolve
+ * `null` para o que não é `{ papel }`, vazio, longo demais ou com cara de dado
+ * pessoal (e-mail, número de telefone ou de documento). Qualquer outro campo do
+ * objeto (e-mail, igreja, id) é descartado. Nunca lança.
+ */
+export function normalizarAgindoComo(entrada) {
+    if (!entrada || typeof entrada !== "object")
+        return null;
+    const bruto = entrada.papel;
+    if (typeof bruto !== "string")
+        return null;
+    const papel = bruto.replace(/\s+/g, " ").trim();
+    if (!papel || papel.length > MAX_PAPEL_AGINDO_COMO)
+        return null;
+    if (!/^[\p{L}\p{M}\p{N} _\-./()·]+$/u.test(papel))
+        return null;
+    if ((papel.match(/\p{N}/gu)?.length ?? 0) > 4)
+        return null;
+    return { papel };
+}
 /** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
 export function dominioDeOrigem(referer, hostAtual) {
     if (!referer)
@@ -195,6 +218,10 @@ export function chaveDoHistorico(padrao) {
     }
     return padrao;
 }
+function visitaParaEnvio({ agindoComo, ...visita }) {
+    const papel = normalizarAgindoComo(agindoComo);
+    return papel ? { ...visita, agindoComo: papel } : visita;
+}
 /** Envia a visita ao central. Nunca lança: devolve `false` em qualquer falha. */
 export async function enviarVisitaCentral(opts) {
     const controle = new AbortController();
@@ -207,7 +234,7 @@ export async function enviarVisitaCentral(opts) {
                 Authorization: `Bearer ${chaveDoHistorico(opts.chave)}`,
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify(opts.visita),
+            body: JSON.stringify(visitaParaEnvio(opts.visita)),
             signal: controle.signal,
         });
         return resp.ok;
@@ -239,6 +266,7 @@ export async function encaminharAtividadeAoKey(o) {
         }
         const nome = o.pessoa.nome ?? null;
         const cliques = normalizarCliques(o.corpo.cliques);
+        const agindoComo = normalizarAgindoComo(o.corpo.agindoComo);
         const payload = {
             app: o.app,
             email: o.pessoa.email.trim().toLowerCase().slice(0, 254),
@@ -248,6 +276,7 @@ export async function encaminharAtividadeAoKey(o) {
             caminho: o.corpo.caminho ? caminhoSeguro(o.corpo.caminho) : null,
             paginas,
             ...(cliques.length > 0 ? { cliques } : {}),
+            ...(agindoComo ? { agindoComo } : {}),
             tela: o.corpo.tela?.slice(0, 20) ?? null,
             fuso: o.corpo.fuso?.slice(0, 60) ?? null,
             idioma: o.corpo.idioma?.slice(0, 20) ?? null,

@@ -192,6 +192,13 @@ import { AppSwitcher } from "@paulo-brito-jr/maranata-suite-kit/app-switcher";
   existem nos apps Apple. O teste `scripts/app-switcher.test.mjs` barra
   regressão disso.
 
+## "Ver como" no registro de acessos (0.21.0)
+
+Sob "Ver como", o servidor do app passa `corpo.agindoComo: { papel }` ao
+`encaminharAtividadeAoKey`. A `pessoa` continua sendo a da sessão real, e o
+valor sai do estado do servidor, nunca do corpo vindo do navegador. Só o papel:
+nada de nome, e-mail ou id de quem está sendo visto.
+
 ## Cliques no registro de acessos (0.20.0)
 
 Opcional e desligado por padrão. Só para app em que toda pessoa logada é da
