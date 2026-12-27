@@ -5,6 +5,19 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.21.0] — 2026-12-27
+
+### Adicionado
+
+- **`agindoComo: { papel }` no registro de acessos (opcional).** Marca a visita
+  feita sob "Ver como"; a pessoa da visita segue sendo o ator real.
+  `encaminharAtividadeAoKey` aceita `corpo.agindoComo` e
+  `VisitaAcesso.agindoComo` vai por `enviarVisitaCentral`. Sem o campo o corpo é
+  o mesmo de antes.
+- **`normalizarAgindoComo(entrada)`, `AgindoComo` e `MAX_PAPEL_AGINDO_COMO`
+  (40)** em `./acessos`. Só o papel passa; valor com cara de dado pessoal é
+  descartado.
+
 ## [0.20.0] — 2026-12-07
 
 ### Adicionado

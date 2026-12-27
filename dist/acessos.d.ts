@@ -22,6 +22,12 @@ export type CliqueRegistrado = {
     /** Instante do clique, ISO 8601. */
     em: string;
 };
+/** Tamanho máximo do papel em `agindoComo`. */
+export declare const MAX_PAPEL_AGINDO_COMO = 40;
+/** Visita feita sob "Ver como": só o papel visto, nunca quem é a pessoa vista. */
+export type AgindoComo = {
+    papel: string;
+};
 export type PaginaVisita = {
     caminho: string;
     /** Instante da visita à página, ISO 8601. */
@@ -53,6 +59,11 @@ export type VisitaAcesso = {
     paginas: PaginaVisita[];
     /** Cliques desta visita (opcional; só os novos desde o último envio). */
     cliques?: CliqueRegistrado[];
+    /**
+     * Papel visto sob "Ver como" (opcional). A pessoa da visita segue sendo o ator
+     * real; sem "Ver como", omita ou mande `null`.
+     */
+    agindoComo?: AgindoComo | null;
     origem: "registro" | "estimado";
 };
 type Cabecalhos = {
@@ -81,6 +92,13 @@ export declare function caminhoSeguro(urlOuCaminho: string): string | null;
  * sem derrubar o resto. Fica com os MAX_CLIQUES_AVISO mais recentes. Nunca lança.
  */
 export declare function normalizarCliques(entrada: unknown): CliqueRegistrado[];
+/**
+ * Deixa passar só o rótulo de um papel ("PASTOR", "Líder de célula"). Devolve
+ * `null` para o que não é `{ papel }`, vazio, longo demais ou com cara de dado
+ * pessoal (e-mail, número de telefone ou de documento). Qualquer outro campo do
+ * objeto (e-mail, igreja, id) é descartado. Nunca lança.
+ */
+export declare function normalizarAgindoComo(entrada: unknown): AgindoComo | null;
 /** Domínio de onde a pessoa veio; `null` se vazio, inválido ou o próprio host. */
 export declare function dominioDeOrigem(referer: string | null, hostAtual: string): string | null;
 /** `lista` é a variável de ambiente com e-mails separados por vírgula. */
@@ -128,6 +146,11 @@ export declare function encaminharAtividadeAoKey(o: {
         tela?: string | null;
         fuso?: string | null;
         idioma?: string | null;
+        /**
+         * Papel visto sob "Ver como". Preencha no servidor do app, a partir do
+         * estado dele; `pessoa` continua sendo o ator real.
+         */
+        agindoComo?: AgindoComo | null;
     };
     fetch?: typeof fetch;
 }): Promise<boolean>;

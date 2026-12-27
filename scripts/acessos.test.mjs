@@ -16,6 +16,8 @@ import {
   ipDaRequisicao,
   localDaVercel,
   MAX_CLIQUES_AVISO,
+  MAX_PAPEL_AGINDO_COMO,
+  normalizarAgindoComo,
   MAX_ROTULO_CLIQUE,
   RETENCAO_CLIQUES_DIAS,
   TIPOS_CLIQUE,
@@ -312,4 +314,70 @@ test("enviarVisitaCentral: a visita com cliques segue inteira no corpo; sem cliq
   const clique = { rotulo: "Salvar", tipo: "botao", tela: "/a", em: "2026-12-07T12:00:00.000Z" };
   assert.deepEqual((await mandar({ app: "t", visitaId: "v", cliques: [clique] })).cliques, [clique]);
   assert.ok(!("cliques" in (await mandar({ app: "t", visitaId: "v" }))));
+});
+
+test("normalizarAgindoComo: só o rótulo do papel", () => {
+  assert.deepEqual(normalizarAgindoComo({ papel: "  Líder   de célula " }), { papel: "Líder de célula" });
+  assert.deepEqual(normalizarAgindoComo({ papel: "PASTOR_UNIDADE", email: "a@x.org", churchId: "c1" }), {
+    papel: "PASTOR_UNIDADE",
+  });
+  assert.equal(MAX_PAPEL_AGINDO_COMO, 40);
+  for (const ruim of [
+    null,
+    undefined,
+    "PASTOR",
+    {},
+    { papel: 1 },
+    { papel: "   " },
+    { papel: "x".repeat(41) },
+    { papel: "fulano@x.org" },
+    { papel: "21 99999-0000" },
+    { papel: "123.456.789-00" },
+  ]) {
+    assert.equal(normalizarAgindoComo(ruim), null, JSON.stringify(ruim));
+  }
+});
+
+test("encaminharAtividadeAoKey: agindoComo só quando há papel válido; o ator não muda", async () => {
+  const chamar = async (corpo) => {
+    let payload;
+    await encaminharAtividadeAoKey({
+      keyUrl: "https://key.test",
+      chave: "k",
+      app: "ministerio",
+      cabecalhos: cab({}),
+      pessoa: { email: "ator@x.org" },
+      corpo,
+      fetch: async (_u, init) => {
+        payload = JSON.parse(init.body);
+        return new Response(null, { status: 204 });
+      },
+    });
+    return payload;
+  };
+  const com = await chamar({ agindoComo: { papel: "PASTOR", email: "visto@x.org" } });
+  assert.deepEqual(com.agindoComo, { papel: "PASTOR" });
+  assert.equal(com.email, "ator@x.org");
+  for (const corpo of [{}, { agindoComo: null }, { agindoComo: { papel: "" } }]) {
+    assert.ok(!("agindoComo" in (await chamar(corpo))));
+  }
+});
+
+test("enviarVisitaCentral: agindoComo normalizado ou ausente", async () => {
+  const chamar = async (extra) => {
+    let payload;
+    await enviarVisitaCentral({
+      url: "https://key.test",
+      chave: "k",
+      visita: { app: "ministerio", visitaId: "v1", ...extra },
+      fetchImpl: async (_u, init) => {
+        payload = JSON.parse(init.body);
+        return new Response(null, { status: 204 });
+      },
+    });
+    return payload;
+  };
+  assert.deepEqual((await chamar({ agindoComo: { papel: "PASTOR", id: "1" } })).agindoComo, { papel: "PASTOR" });
+  assert.ok(!("agindoComo" in (await chamar({ agindoComo: null }))));
+  assert.deepEqual(await chamar({}), { app: "ministerio", visitaId: "v1" });
 });
