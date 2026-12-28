@@ -170,15 +170,26 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
         if (documento.visibilityState === "hidden")
             aoSair();
     }
+    function anotarPagina(caminho) {
+        const seguro = caminhoSeguro(caminho);
+        if (seguro === null || seguro === ultimaPagina)
+            return;
+        ultimaPagina = seguro;
+        paginas.push({ caminho: seguro, em: new Date(agora()).toISOString() });
+    }
     function navegar(caminho) {
         if (parado)
             return;
-        const seguro = caminhoSeguro(caminho);
-        if (seguro !== null && seguro !== ultimaPagina) {
-            ultimaPagina = seguro;
-            paginas.push({ caminho: seguro, em: new Date(agora()).toISOString() });
-        }
+        anotarPagina(caminho);
         atividade();
+    }
+    function escoar() {
+        if (parado)
+            return;
+        aoSair();
+        ultimaTentativa = agora(); // a página abaixo é da próxima fila: não sai antes de a troca terminar
+        ultimaPagina = undefined;
+        anotarPagina(caminhoAtual());
     }
     // wheel/touchstart capturam rolagem do usuário; scroll também dispararia
     // por auto-scroll de componentes e marcaria uma pessoa inativa como ativa.
@@ -196,7 +207,7 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
     atividade();
     return {
         navegar,
-        escoar: aoSair,
+        escoar,
         parar() {
             parado = true;
             for (const evento of eventosDocumento)

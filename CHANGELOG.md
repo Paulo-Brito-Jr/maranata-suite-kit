@@ -10,9 +10,10 @@ commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 ### Adicionado
 
 - **`escoar()` no retorno de `iniciarRegistroAtividade`.** Manda já as páginas e
-  os cliques da fila, sem esperar os 5 min. Para chamar antes de entrar e antes
-  de sair do "Ver como": o servidor lê o papel na hora do envio, e sem isso uma
-  simulação curta chegava ao Key sem a marca.
+  os cliques da fila, sem esperar os 5 min, e abre a fila seguinte com a página
+  atual. Para chamar antes de entrar e antes de sair do "Ver como": o servidor lê
+  o papel na hora do envio, e sem isso uma simulação curta, ou feita sem mudar de
+  tela, chegava ao Key sem a marca.
 
 ## [0.21.0] — 2026-12-27
 

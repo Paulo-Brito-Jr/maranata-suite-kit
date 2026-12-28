@@ -473,21 +473,36 @@ test("cliques: parar() remove o ouvinte de click e ignora cliques depois", async
   assert.equal(p.ouvintes.has("click"), false);
 });
 
-test("escoar(): manda já o que está na fila, uma vez só, e o que vem depois fica para o próximo aviso", async () => {
-  const p = pagina();
+test("escoar(): manda já o que está na fila e abre a próxima com a página atual", async () => {
+  const p = pagina({ caminho: "/painel?x=1" });
   await setImmediate();
   p.registro.navegar("/antes");
-  p.registro.escoar();
-  p.registro.navegar("/depois");
-  p.registro.escoar();
-  p.registro.escoar(); // fila vazia: não manda nada
+  p.registro.navegar("/painel");
+  p.registro.escoar(); // entra no "Ver como"
+  p.registro.navegar("/painel"); // mesma tela: não repete
+  p.registro.escoar(); // sai sem ter mudado de tela
   await setImmediate();
   assert.deepEqual(
     p.corpos.slice(1).map((c) => c.paginas.map((x) => x.caminho)),
-    [["/antes"], ["/depois"]],
+    [["/antes", "/painel"], ["/painel"]],
   );
   p.registro.parar();
   p.registro.escoar();
   await setImmediate();
   assert.equal(p.corpos.length, 3);
+});
+
+test("escoar(): interação durante a troca não manda a página nova antes do intervalo", async () => {
+  const p = pagina();
+  await setImmediate();
+  p.avancar(INTERVALO_AVISO_MS);
+  p.registro.escoar(); // fila vazia
+  p.interagir();
+  await setImmediate();
+  assert.equal(p.corpos.length, 1);
+  p.avancar(INTERVALO_AVISO_MS);
+  p.interagir();
+  await setImmediate();
+  assert.deepEqual(p.corpos[1].paginas.map((x) => x.caminho), ["/dashboard"]);
+  p.registro.parar();
 });

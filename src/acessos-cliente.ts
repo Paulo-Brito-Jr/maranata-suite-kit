@@ -124,8 +124,9 @@ export function iniciarRegistroAtividade({
 }): {
   navegar(caminho: string): void;
   /**
-   * Manda já o que está na fila, sem esperar o intervalo. Chame antes de trocar algo que o servidor lê na hora do envio
-   * (entrar e sair do "Ver como"): sem isso, páginas de antes e de depois da troca vão no mesmo aviso.
+   * Manda já o que está na fila, sem esperar o intervalo, e abre a fila seguinte com a página atual. Chame antes de
+   * trocar algo que o servidor lê na hora do envio (entrar e sair do "Ver como"): sem isso, páginas de antes e de depois
+   * da troca vão no mesmo aviso, e a troca feita sem mudar de tela não deixa página nenhuma.
    */
   escoar(): void;
   parar(): void;
@@ -218,14 +219,25 @@ export function iniciarRegistroAtividade({
     if (documento.visibilityState === "hidden") aoSair();
   }
 
+  function anotarPagina(caminho: string) {
+    const seguro = caminhoSeguro(caminho);
+    if (seguro === null || seguro === ultimaPagina) return;
+    ultimaPagina = seguro;
+    paginas.push({ caminho: seguro, em: new Date(agora()).toISOString() });
+  }
+
   function navegar(caminho: string) {
     if (parado) return;
-    const seguro = caminhoSeguro(caminho);
-    if (seguro !== null && seguro !== ultimaPagina) {
-      ultimaPagina = seguro;
-      paginas.push({ caminho: seguro, em: new Date(agora()).toISOString() });
-    }
+    anotarPagina(caminho);
     atividade();
+  }
+
+  function escoar() {
+    if (parado) return;
+    aoSair();
+    ultimaTentativa = agora(); // a página abaixo é da próxima fila: não sai antes de a troca terminar
+    ultimaPagina = undefined;
+    anotarPagina(caminhoAtual());
   }
 
   // wheel/touchstart capturam rolagem do usuário; scroll também dispararia
@@ -243,7 +255,7 @@ export function iniciarRegistroAtividade({
 
   return {
     navegar,
-    escoar: aoSair,
+    escoar,
     parar() {
       parado = true;
       for (const evento of eventosDocumento) documento.removeEventListener(evento, atividade, true);
