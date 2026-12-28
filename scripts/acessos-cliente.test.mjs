@@ -472,3 +472,22 @@ test("cliques: parar() remove o ouvinte de click e ignora cliques depois", async
   p.registro.parar();
   assert.equal(p.ouvintes.has("click"), false);
 });
+
+test("escoar(): manda já o que está na fila, uma vez só, e o que vem depois fica para o próximo aviso", async () => {
+  const p = pagina();
+  await setImmediate();
+  p.registro.navegar("/antes");
+  p.registro.escoar();
+  p.registro.navegar("/depois");
+  p.registro.escoar();
+  p.registro.escoar(); // fila vazia: não manda nada
+  await setImmediate();
+  assert.deepEqual(
+    p.corpos.slice(1).map((c) => c.paginas.map((x) => x.caminho)),
+    [["/antes"], ["/depois"]],
+  );
+  p.registro.parar();
+  p.registro.escoar();
+  await setImmediate();
+  assert.equal(p.corpos.length, 3);
+});

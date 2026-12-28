@@ -199,6 +199,10 @@ Sob "Ver como", o servidor do app passa `corpo.agindoComo: { papel }` ao
 valor sai do estado do servidor, nunca do corpo vindo do navegador. Só o papel:
 nada de nome, e-mail ou id de quem está sendo visto.
 
+O papel é lido na hora do envio, e o navegador junta até 5 minutos de páginas.
+Por isso, chame `registro.escoar()` (0.22.0) antes de entrar e antes de sair do
+"Ver como".
+
 ## Cliques no registro de acessos (0.20.0)
 
 Opcional e desligado por padrão. Só para app em que toda pessoa logada é da

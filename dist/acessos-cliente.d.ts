@@ -25,6 +25,11 @@ export declare function iniciarRegistroAtividade({ documento, janela, caminhoAtu
     sendBeacon?: (url: string, dados: Blob) => boolean;
 }): {
     navegar(caminho: string): void;
+    /**
+     * Manda já o que está na fila, sem esperar o intervalo. Chame antes de trocar algo que o servidor lê na hora do envio
+     * (entrar e sair do "Ver como"): sem isso, páginas de antes e de depois da troca vão no mesmo aviso.
+     */
+    escoar(): void;
     parar(): void;
 };
 //# sourceMappingURL=acessos-cliente.d.ts.map

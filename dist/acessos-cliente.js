@@ -196,6 +196,7 @@ export function iniciarRegistroAtividade({ documento, janela, caminhoAtual, envi
     atividade();
     return {
         navegar,
+        escoar: aoSair,
         parar() {
             parado = true;
             for (const evento of eventosDocumento)

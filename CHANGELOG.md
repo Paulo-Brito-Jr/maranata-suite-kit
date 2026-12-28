@@ -5,6 +5,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/). Este arquivo começa na
 0.16.1 — o histórico anterior está no `git log` (a versão vai no título do
 commit/PR, ex.: `feat(app-switcher): … — 0.16.0 (#30)`).
 
+## [0.22.0] — 2026-12-28
+
+### Adicionado
+
+- **`escoar()` no retorno de `iniciarRegistroAtividade`.** Manda já as páginas e
+  os cliques da fila, sem esperar os 5 min. Para chamar antes de entrar e antes
+  de sair do "Ver como": o servidor lê o papel na hora do envio, e sem isso uma
+  simulação curta chegava ao Key sem a marca.
+
 ## [0.21.0] — 2026-12-27
 
 ### Adicionado
