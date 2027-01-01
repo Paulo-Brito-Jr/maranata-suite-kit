@@ -134,7 +134,7 @@
   },
   "homepage": "https://github.com/Paulo-Brito-Jr/maranata-suite-kit",
   "peerDependencies": {
-    "react": ">=18 <20"
+    "react": "19.3.1"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -143,6 +143,6 @@
   },
   "devDependencies": {
     "@types/react": "19.3.4",
-    "typescript": "^6.0.3"
+    "typescript": "6.0.3"
   }
 }
